@@ -83,7 +83,7 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
                 value.get("interval").and_then(|v| v.as_u64()).unwrap_or(5),
             )?;
             let state = flow.poll_token().await?;
-            Ok(serde_json::json!({"state": format!("{state:?}"), "token": match state { AuthState::Authorized(ref token) => serde_json::Value::String(token.clone()), _ => serde_json::Value::Null }}).to_string())
+            Ok(serde_json::json!({"state": state.as_str(), "token": match state { AuthState::Authorized(ref token) => serde_json::Value::String(token.clone()), _ => serde_json::Value::Null }}).to_string())
         }
         "backup_create" => {
             let store = BackupStore::create(

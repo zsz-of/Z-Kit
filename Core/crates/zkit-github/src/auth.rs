@@ -38,6 +38,19 @@ pub enum AuthState {
     Denied,
 }
 
+impl AuthState {
+    /// 稳定的跨平台状态标识，不含 token 内容，供 FFI 序列化。
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Authorized(_) => "Authorized",
+            Self::SlowDown => "SlowDown",
+            Self::Pending => "Pending",
+            Self::Expired => "Expired",
+            Self::Denied => "Denied",
+        }
+    }
+}
+
 pub struct DeviceFlow<'a> {
     client: &'a GitHubClient,
     device: DeviceCode,
@@ -159,6 +172,16 @@ pub async fn current_user(client: &GitHubClient, token: &str) -> Result<User> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auth_state_serializes_without_token_leak() {
+        assert_eq!(
+            AuthState::Authorized("secret-token".into()).as_str(),
+            "Authorized"
+        );
+        assert_eq!(AuthState::Pending.as_str(), "Pending");
+        assert_eq!(AuthState::Denied.as_str(), "Denied");
+    }
 
     #[tokio::test]
     async fn device_flow_exposes_browser_steps() {
