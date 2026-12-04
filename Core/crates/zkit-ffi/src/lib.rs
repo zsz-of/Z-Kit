@@ -1,0 +1,199 @@
+use std::ffi::{CStr, CString, c_char};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use zkit_core::Result;
+use zkit_github::{
+    GitHubClient,
+    auth::{self, AuthState, DeviceFlow},
+    backup::BackupStore,
+    update::{Platform, UpdateChecker},
+};
+
+/// 所有桥接函数返回 JSON 字符串；调用方必须通过 zkit_free 释放。
+///
+/// # Safety
+/// `operation` 与 `payload` 必须指向以 NUL 结尾的有效 UTF-8 C 字符串，且在调用期间保持有效。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zkit_call(
+    operation: *const c_char,
+    payload: *const c_char,
+) -> *mut c_char {
+    let result = catch_unwind(AssertUnwindSafe(|| unsafe {
+        let operation = CStr::from_ptr(operation).to_string_lossy().into_owned();
+        let payload = CStr::from_ptr(payload).to_string_lossy().into_owned();
+        execute(&operation, &payload)
+    }))
+    .unwrap_or_else(|_| Err("内部错误".into()));
+    match result {
+        Ok(value) => CString::new(value).unwrap().into_raw(),
+        Err(message) => CString::new(serde_json::json!({"error": message}).to_string())
+            .unwrap()
+            .into_raw(),
+    }
+}
+
+/// # Safety
+/// `ptr` 必须是由 `zkit_call` 返回的指针，或为空指针；不得重复释放。
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn zkit_free(ptr: *mut c_char) {
+    if !ptr.is_null() {
+        unsafe {
+            drop(CString::from_raw(ptr));
+        }
+    }
+}
+
+fn execute(operation: &str, payload: &str) -> std::result::Result<String, String> {
+    let value: serde_json::Value = serde_json::from_str(payload).map_err(|e| e.to_string())?;
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(2)
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    runtime
+        .block_on(run(operation, value))
+        .map_err(|e| e.to_string())
+}
+
+async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
+    let client = GitHubClient::new()?;
+    let token = text(&value, "token")?.to_owned();
+    match operation {
+        "user" => Ok(serde_json::to_string(
+            &auth::current_user(&client, &token).await?,
+        )?),
+        "login_start" => {
+            let flow = DeviceFlow::start(&client, text(&value, "client_id")?).await?;
+            Ok(serde_json::json!({"device_code": flow.device_code_for_bridge(), "user_code": flow.user_code(), "verification_uri": flow.verification_uri(), "expires_in": flow.expires_in().as_secs(), "interval": flow.interval().as_secs()}).to_string())
+        }
+        "login_poll" => {
+            let flow = DeviceFlow::from_device_code(
+                &client,
+                text(&value, "client_id")?.to_owned(),
+                text(&value, "device_code")?.to_owned(),
+                value.get("interval").and_then(|v| v.as_u64()).unwrap_or(5),
+            )?;
+            let state = flow.poll_token().await?;
+            Ok(serde_json::json!({"state": format!("{state:?}"), "token": match state { AuthState::Authorized(ref token) => serde_json::Value::String(token.clone()), _ => serde_json::Value::Null }}).to_string())
+        }
+        "backup_create" => {
+            let store = BackupStore::create(
+                &client,
+                token,
+                text(&value, "owner")?.to_owned(),
+                text(&value, "repo")?.to_owned(),
+                text(&value, "app_id")?.to_owned(),
+            )
+            .await?;
+            Ok(store_repo_json(store))
+        }
+        "backup_upload" | "backup_list" | "backup_note" | "backup_download" | "backup_delete" => {
+            let store = BackupStore::create(
+                &client,
+                token,
+                text(&value, "owner")?.to_owned(),
+                text(&value, "repo")?.to_owned(),
+                text(&value, "app_id")?.to_owned(),
+            )
+            .await?;
+            let result = match operation {
+                "backup_upload" => serde_json::to_value(
+                    store
+                        .upload(
+                            std::path::Path::new(text(&value, "path")?),
+                            text(&value, "note")?,
+                        )
+                        .await?,
+                )?,
+                "backup_list" => serde_json::to_value(store.list().await?)?,
+                "backup_note" => {
+                    store
+                        .set_note(text(&value, "id")?, text(&value, "note")?)
+                        .await?;
+                    serde_json::json!({"ok":true})
+                }
+                "backup_download" => {
+                    let backup = store
+                        .download(
+                            text(&value, "id")?,
+                            std::path::Path::new(text(&value, "destination")?),
+                        )
+                        .await?;
+                    serde_json::to_value(backup)?
+                }
+                "backup_delete" => {
+                    store.delete(text(&value, "id")?).await?;
+                    serde_json::json!({"ok":true})
+                }
+                _ => unreachable!(),
+            };
+            Ok(result.to_string())
+        }
+        "restore_zip" => {
+            zkit_core::restore_zip(
+                std::path::Path::new(text(&value, "archive")?),
+                std::path::Path::new(text(&value, "target")?),
+                value
+                    .get("max_bytes")
+                    .and_then(|v| v.as_u64())
+                    .unwrap_or(512 * 1024 * 1024),
+            )?;
+            Ok(serde_json::json!({"ok":true}).to_string())
+        }
+        "update_check" => {
+            let checker = checker(&client, &value)?;
+            let update = checker
+                .latest(
+                    text(&value, "version")?,
+                    value
+                        .get("allow_prerelease")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                )
+                .await?;
+            Ok(serde_json::to_string(&update)?)
+        }
+        "update_download" => {
+            let checker = checker(&client, &value)?;
+            let update: zkit_github::update::Update =
+                serde_json::from_value(value.get("update").cloned().unwrap_or_default())?;
+            let downloaded = checker
+                .download(
+                    &update,
+                    std::path::Path::new(text(&value, "destination")?),
+                    value
+                        .get("prefer_lanzou")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                )
+                .await?;
+            Ok(serde_json::to_string(&downloaded)?)
+        }
+        _ => Err(zkit_core::Error::InvalidInput("未知操作".into())),
+    }
+}
+
+fn checker<'a>(client: &'a GitHubClient, value: &serde_json::Value) -> Result<UpdateChecker<'a>> {
+    let platform = match text(value, "platform")? {
+        "windows-x64" => Platform::WindowsX64,
+        "android-arm64" => Platform::AndroidArm64,
+        "android-x64_64" => Platform::AndroidX64,
+        _ => return Err(zkit_core::Error::InvalidInput("未知平台".into())),
+    };
+    Ok(UpdateChecker::new(
+        client,
+        text(value, "owner")?,
+        text(value, "repo")?,
+        platform,
+    ))
+}
+
+fn store_repo_json(_store: BackupStore<'_>) -> String {
+    serde_json::json!({"ok":true,"private":true}).to_string()
+}
+fn text<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str> {
+    value
+        .get(key)
+        .and_then(|v| v.as_str())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| zkit_core::Error::InvalidInput(format!("缺少参数：{key}")))
+}
