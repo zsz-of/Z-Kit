@@ -6,7 +6,7 @@ using ZKit.Demo.Core;
 namespace ZKit.Demo.Views;
 
 /// <summary>备份页：选择 ZIP/JSON、上传、列表、备注、恢复与删除。</summary>
-public sealed class BackupPage : Page
+public sealed partial class BackupPage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly StackPanel _root = new();
@@ -18,6 +18,7 @@ public sealed class BackupPage : Page
 
     public BackupPage()
     {
+        InitializeComponent();
         Padding = new Thickness(32);
         Content = new ScrollViewer { Content = _root };
         _root.Spacing = 12;

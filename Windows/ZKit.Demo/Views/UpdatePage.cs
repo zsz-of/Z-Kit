@@ -5,7 +5,7 @@ using ZKit.Demo.Core;
 namespace ZKit.Demo.Views;
 
 /// <summary>更新页：检查 Release、SHA-256 校验、静默安装并重启应用。</summary>
-public sealed class UpdatePage : Page
+public sealed partial class UpdatePage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly StackPanel _root = new();
@@ -14,6 +14,7 @@ public sealed class UpdatePage : Page
 
     public UpdatePage()
     {
+        InitializeComponent();
         Padding = new Thickness(32);
         Content = new ScrollViewer { Content = _root };
         _root.Spacing = 12;

@@ -7,7 +7,7 @@ using ZKit.Demo.Core;
 namespace ZKit.Demo.Views;
 
 /// <summary>账户页：Device Flow 登录、头像展示、退出登录。</summary>
-public sealed class LoginPage : Page
+public sealed partial class LoginPage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly StackPanel _root = new();
@@ -16,6 +16,7 @@ public sealed class LoginPage : Page
 
     public LoginPage()
     {
+        InitializeComponent();
         Padding = new Thickness(32);
         var scroll = new ScrollViewer { Content = _root };
         Content = scroll;
