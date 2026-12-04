@@ -72,13 +72,13 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
             &auth::current_user(&client, text(&value, "token")?).await?,
         )?),
         "login_start" => {
-            let flow = DeviceFlow::start(&client, text(&value, "client_id")?).await?;
+            let flow = DeviceFlow::start(&client, optional_text(&value, "client_id")).await?;
             Ok(serde_json::json!({"device_code": flow.device_code_for_bridge(), "user_code": flow.user_code(), "verification_uri": flow.verification_uri(), "expires_in": flow.expires_in().as_secs(), "interval": flow.interval().as_secs()}).to_string())
         }
         "login_poll" => {
             let flow = DeviceFlow::from_device_code(
                 &client,
-                text(&value, "client_id")?.to_owned(),
+                optional_text(&value, "client_id"),
                 text(&value, "device_code")?.to_owned(),
                 value.get("interval").and_then(|v| v.as_u64()).unwrap_or(5),
             )?;
@@ -206,6 +206,15 @@ fn text<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str> {
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .ok_or_else(|| zkit_core::Error::InvalidInput(format!("缺少参数：{key}")))
+}
+
+/// 可选字符串参数，缺失时返回空串（由下游决定是否使用默认值）。
+fn optional_text(value: &serde_json::Value, key: &str) -> String {
+    value
+        .get(key)
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// 无需认证的操作不能因为 payload 缺少 token 而失败。

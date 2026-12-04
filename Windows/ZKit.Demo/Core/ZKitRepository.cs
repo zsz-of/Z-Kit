@@ -7,7 +7,9 @@ public sealed class ZKitRepository
 {
     private readonly TokenStore _store = new();
 
-    public string ClientId => _store.ClientId ?? "";
+    /// 内置官方 Client ID，用户无需输入；安全存储中的值仅作为高级覆盖。
+    public const string DefaultClientId = "Ov23liRk2fK9gEwUwVwW";
+    public string ClientId => string.IsNullOrWhiteSpace(_store.ClientId) ? DefaultClientId : _store.ClientId!;
     public bool HasClientId => !string.IsNullOrWhiteSpace(ClientId);
     public void SetClientId(string clientId) => _store.SetClientId(clientId);
     public const string AppId = "zkit-demo";

@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +42,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var userCode by remember { mutableStateOf("") }
     var verificationUri by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    var clientIdInput by remember { mutableStateOf(repository.clientId) }
+    var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -73,24 +74,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 message = "已退出登录"
             }) { Text("退出登录") }
         } ?: run {
-            OutlinedTextField(
-                value = clientIdInput,
-                onValueChange = { clientIdInput = it },
-                label = { Text("GitHub OAuth Client ID") },
-                placeholder = { Text("在 GitHub 开发者设置中创建 OAuth App 后填入") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
-            Text(
-                "无需 Secret，回调地址选择 urn:ietf:wg:oauth:2.0:oob；填写后保存在本机加密存储。",
-                style = MaterialTheme.typography.bodySmall,
-            )
             Button(onClick = {
-                if (clientIdInput.isBlank()) {
-                    message = "请先填写 GitHub OAuth Client ID"
-                    return@Button
-                }
-                repository.setClientId(clientIdInput)
                 scope.launch {
                     message = "正在请求设备码…"
                     runCatching { repository.startLogin() }
@@ -104,6 +88,26 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                         .onFailure { message = it.message ?: "登录失败" }
                 }
             }) { Text("使用 GitHub 登录") }
+
+            Spacer(Modifier.height(16.dp))
+            var showAdvanced by remember { mutableStateOf(false) }
+            TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                Text(if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）")
+            }
+            if (showAdvanced) {
+                OutlinedTextField(
+                    value = clientIdOverride,
+                    onValueChange = { clientIdOverride = it },
+                    label = { Text("留空即使用内置 ZKit Client ID") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                Button(onClick = {
+                    repository.setClientId(clientIdOverride)
+                    message = if (clientIdOverride.isBlank())
+                        "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
+                }) { Text("保存") }
+            }
         }
 
         deviceCode?.let { code ->

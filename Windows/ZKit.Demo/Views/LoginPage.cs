@@ -13,10 +13,14 @@ public sealed partial class LoginPage : Page
     private readonly StackPanel _root = new();
     private readonly TextBlock _message = new();
     private ZKitRepository.DeviceAuth? _auth;
+    private string _storeClientIdOverride = "";
 
     public LoginPage()
     {
         InitializeComponent();
+        _storeClientIdOverride = _repository.ClientId == ZKitRepository.DefaultClientId
+            ? ""
+            : _repository.ClientId;
         Padding = new Thickness(32);
         var scroll = new ScrollViewer { Content = _root };
         Content = scroll;
@@ -68,31 +72,29 @@ public sealed partial class LoginPage : Page
         }
         else
         {
+            var advanced = new Expander { Header = "高级：自定义 OAuth Client ID（可选）" };
             var clientIdBox = new TextBox
             {
-                Header = "GitHub OAuth Client ID",
-                PlaceholderText = "在 GitHub 设置 → 开发者设置 → OAuth Apps 中创建并填入 Client ID",
-                Text = _repository.ClientId,
+                Header = "留空即使用内置的 ZKit 官方 Client ID",
+                Text = _storeClientIdOverride,
             };
-            _root.Children.Add(clientIdBox);
-            _root.Children.Add(new TextBlock
+            var saveClientId = new Button { Content = "保存自定义 Client ID" };
+            saveClientId.Click += (_, _) =>
             {
-                Text = "无需 Secret，回调地址选择 Device Flow（urn:ietf:wg:oauth:2.0:oob）。填写后会自动保存在本机。",
-                Opacity = 0.7,
-                TextWrapping = TextWrapping.Wrap,
-            });
+                _repository.SetClientId(clientIdBox.Text);
+                _storeClientIdOverride = clientIdBox.Text;
+                _message.Text = string.IsNullOrWhiteSpace(clientIdBox.Text)
+                    ? "已恢复使用内置 Client ID"
+                    : "已保存自定义 Client ID";
+            };
+            var advancedPanel = new StackPanel { Spacing = 8, Padding = new Thickness(0, 8, 0, 0) };
+            advancedPanel.Children.Add(clientIdBox);
+            advancedPanel.Children.Add(saveClientId);
+            advanced.Content = advancedPanel;
+            _root.Children.Add(advanced);
 
             var login = new Button { Content = "使用 GitHub 登录" };
-            login.Click += async (_, _) =>
-            {
-                if (string.IsNullOrWhiteSpace(clientIdBox.Text))
-                {
-                    _message.Text = "请先填写 GitHub OAuth Client ID";
-                    return;
-                }
-                _repository.SetClientId(clientIdBox.Text);
-                await BeginLoginAsync();
-            };
+            login.Click += async (_, _) => await BeginLoginAsync();
             _root.Children.Add(login);
         }
 
