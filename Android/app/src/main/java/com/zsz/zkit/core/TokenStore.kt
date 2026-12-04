@@ -76,7 +76,16 @@ class TokenStore(context: Context) {
         get() = get(KEY_AVATAR)
         set(value) = put(KEY_AVATAR, value)
 
-    fun clear() = preferences.edit().clear().apply()
+    var clientId: String?
+        get() = get(KEY_CLIENT_ID)
+        set(value) = put(KEY_CLIENT_ID, value)
+
+    /** 退出登录只清凭据，保留用户配置的 Client ID。 */
+    fun clear() {
+        put(KEY_TOKEN, null)
+        put(KEY_ACCOUNT, null)
+        put(KEY_AVATAR, null)
+    }
 
     private companion object {
         const val KEYSTORE = "AndroidKeyStore"
@@ -84,5 +93,6 @@ class TokenStore(context: Context) {
         const val KEY_TOKEN = "github_token"
         const val KEY_ACCOUNT = "account"
         const val KEY_AVATAR = "avatar"
+        const val KEY_CLIENT_ID = "client_id"
     }
 }

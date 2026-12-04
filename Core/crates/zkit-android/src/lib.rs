@@ -15,11 +15,21 @@ pub extern "system" fn Java_com_zsz_zkit_core_ZKitBridge_nativeCall<'local>(
 ) -> jstring {
     let operation = match env.get_string(&operation) {
         Ok(value) => value.to_string_lossy().into_owned(),
-        Err(_) => return env.new_string("{\"error\":\"operation 参数无效\"}").unwrap().into_raw(),
+        Err(_) => {
+            return env
+                .new_string("{\"error\":\"operation 参数无效\"}")
+                .unwrap()
+                .into_raw();
+        }
     };
     let payload = match env.get_string(&payload) {
         Ok(value) => value.to_string_lossy().into_owned(),
-        Err(_) => return env.new_string("{\"error\":\"payload 参数无效\"}").unwrap().into_raw(),
+        Err(_) => {
+            return env
+                .new_string("{\"error\":\"payload 参数无效\"}")
+                .unwrap()
+                .into_raw();
+        }
     };
 
     let result = bridge_call(&operation, &payload);
@@ -35,11 +45,14 @@ fn bridge_call(operation: &str, payload: &str) -> String {
         Ok(value) => value,
         Err(_) => return "{\"error\":\"payload 含空字节\"}".into(),
     };
-    let pointer: *mut c_char = unsafe { zkit_ffi::zkit_call(operation_c.as_ptr(), payload_c.as_ptr()) };
+    let pointer: *mut c_char =
+        unsafe { zkit_ffi::zkit_call(operation_c.as_ptr(), payload_c.as_ptr()) };
     if pointer.is_null() {
         return "{\"error\":\"核心返回空结果\"}".into();
     }
-    let value = unsafe { CStr::from_ptr(pointer) }.to_string_lossy().into_owned();
+    let value = unsafe { CStr::from_ptr(pointer) }
+        .to_string_lossy()
+        .into_owned();
     unsafe { zkit_ffi::zkit_free(pointer) };
     value
 }

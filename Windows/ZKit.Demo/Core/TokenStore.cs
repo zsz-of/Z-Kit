@@ -23,6 +23,7 @@ public sealed class TokenStore
         public string? Token { get; set; }
         public string? Account { get; set; }
         public string? Avatar { get; set; }
+        public string? ClientId { get; set; }
     }
 
     private Payload Load()
@@ -51,7 +52,15 @@ public sealed class TokenStore
     public string? Token => Load().Token;
     public string? Account => Load().Account;
     public string? Avatar => Load().Avatar;
+    public string? ClientId => Load().ClientId;
     public bool IsLoggedIn => !string.IsNullOrWhiteSpace(Token);
+
+    public void SetClientId(string clientId)
+    {
+        var payload = Load();
+        payload.ClientId = clientId.Trim();
+        Save(payload);
+    }
 
     public void Set(string token, string account, string avatar) =>
         Save(new Payload { Token = token, Account = account, Avatar = avatar });
@@ -66,6 +75,10 @@ public sealed class TokenStore
 
     public void Clear()
     {
-        if (File.Exists(_path)) File.Delete(_path);
+        var payload = Load();
+        payload.Token = null;
+        payload.Account = null;
+        payload.Avatar = null;
+        Save(payload);
     }
 }

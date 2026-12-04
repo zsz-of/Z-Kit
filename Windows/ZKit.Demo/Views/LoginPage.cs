@@ -68,8 +68,31 @@ public sealed partial class LoginPage : Page
         }
         else
         {
+            var clientIdBox = new TextBox
+            {
+                Header = "GitHub OAuth Client ID",
+                PlaceholderText = "在 GitHub 设置 → 开发者设置 → OAuth Apps 中创建并填入 Client ID",
+                Text = _repository.ClientId,
+            };
+            _root.Children.Add(clientIdBox);
+            _root.Children.Add(new TextBlock
+            {
+                Text = "无需 Secret，回调地址选择 Device Flow（urn:ietf:wg:oauth:2.0:oob）。填写后会自动保存在本机。",
+                Opacity = 0.7,
+                TextWrapping = TextWrapping.Wrap,
+            });
+
             var login = new Button { Content = "使用 GitHub 登录" };
-            login.Click += async (_, _) => await BeginLoginAsync();
+            login.Click += async (_, _) =>
+            {
+                if (string.IsNullOrWhiteSpace(clientIdBox.Text))
+                {
+                    _message.Text = "请先填写 GitHub OAuth Client ID";
+                    return;
+                }
+                _repository.SetClientId(clientIdBox.Text);
+                await BeginLoginAsync();
+            };
             _root.Children.Add(login);
         }
 

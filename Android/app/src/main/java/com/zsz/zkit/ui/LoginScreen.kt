@@ -3,9 +3,9 @@ package com.zsz.zkit.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var userCode by remember { mutableStateOf("") }
     var verificationUri by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var clientIdInput by remember { mutableStateOf(repository.clientId) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -71,7 +73,24 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 message = "已退出登录"
             }) { Text("退出登录") }
         } ?: run {
+            OutlinedTextField(
+                value = clientIdInput,
+                onValueChange = { clientIdInput = it },
+                label = { Text("GitHub OAuth Client ID") },
+                placeholder = { Text("在 GitHub 开发者设置中创建 OAuth App 后填入") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Text(
+                "无需 Secret，回调地址选择 urn:ietf:wg:oauth:2.0:oob；填写后保存在本机加密存储。",
+                style = MaterialTheme.typography.bodySmall,
+            )
             Button(onClick = {
+                if (clientIdInput.isBlank()) {
+                    message = "请先填写 GitHub OAuth Client ID"
+                    return@Button
+                }
+                repository.setClientId(clientIdInput)
                 scope.launch {
                     message = "正在请求设备码…"
                     runCatching { repository.startLogin() }
