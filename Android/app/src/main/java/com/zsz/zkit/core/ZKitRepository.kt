@@ -23,7 +23,7 @@ class ZKitRepository(private val context: Context) {
     }
 
     data class User(val login: String, val name: String?, val avatarUrl: String)
-    data class DeviceAuth(val deviceCode: String, val userCode: String, val uri: String, val interval: Long)
+    data class DeviceAuth(val deviceCode: String, val userCode: String, val uri: String, val interval: Long, val expiresIn: Long)
     enum class AuthState { PENDING, AUTHORIZED, EXPIRED, DENIED, FAILED }
     data class AuthResult(val state: AuthState, val token: String? = null)
 
@@ -71,6 +71,7 @@ class ZKitRepository(private val context: Context) {
             result.getString("user_code"),
             result.getString("verification_uri"),
             result.optLong("interval", 5),
+            result.optLong("expires_in", 900),
         )
     }
 

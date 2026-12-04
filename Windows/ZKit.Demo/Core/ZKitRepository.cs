@@ -17,7 +17,7 @@ public sealed class ZKitRepository
     public const string UpdateRepo = "ZKit";
 
     public sealed record User(string Login, string? Name, string AvatarUrl);
-    public sealed record DeviceAuth(string DeviceCode, string UserCode, string Uri, long Interval);
+    public sealed record DeviceAuth(string DeviceCode, string UserCode, string Uri, long Interval, long ExpiresIn);
     public enum AuthState { Pending, Authorized, Expired, Denied, Failed }
     public sealed record AuthResult(AuthState State, string? Token);
 
@@ -46,7 +46,8 @@ public sealed class ZKitRepository
             result["device_code"]!.GetValue<string>(),
             result["user_code"]!.GetValue<string>(),
             result["verification_uri"]!.GetValue<string>(),
-            result["interval"]?.GetValue<long>() ?? 5);
+            result["interval"]?.GetValue<long>() ?? 5,
+            result["expires_in"]?.GetValue<long>() ?? 900);
     }
 
     public AuthResult PollLogin(string deviceCode, long interval)
