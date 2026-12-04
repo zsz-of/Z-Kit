@@ -7,7 +7,9 @@ public sealed class ZKitRepository
 {
     private readonly TokenStore _store = new();
 
-    public const string ClientId = "YOUR_GITHUB_OAUTH_CLIENT_ID";
+    public string ClientId => _store.ClientId ?? "";
+    public bool HasClientId => !string.IsNullOrWhiteSpace(ClientId);
+    public void SetClientId(string clientId) => _store.SetClientId(clientId);
     public const string AppId = "zkit-demo";
     public const string UpdateOwner = "zsz-of";
     public const string UpdateRepo = "ZKit";

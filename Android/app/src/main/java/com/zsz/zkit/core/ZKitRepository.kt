@@ -15,9 +15,6 @@ class ZKitRepository(private val context: Context) {
     private val store = TokenStore(context)
 
     companion object {
-        // 在此填入你自己的 GitHub OAuth App Client ID（无需 Secret）。
-        // 回调地址选择 "urn:ietf:wg:oauth:2.0:oob" 以启用 Device Flow。
-        const val CLIENT_ID = "YOUR_GITHUB_OAUTH_CLIENT_ID"
         const val APP_ID = "zkit-demo"
         const val UPDATE_OWNER = "zsz-of"
         const val UPDATE_REPO = "ZKit"
@@ -49,6 +46,11 @@ class ZKitRepository(private val context: Context) {
 
     data class Downloaded(val path: String, val sha256: String, val silentArgs: List<String>, val restartExecutable: String?)
 
+    /** OAuth Client ID 存在加密存储中，由界面填入，无需改代码重编译。 */
+    val clientId: String get() = store.clientId.orEmpty()
+    val hasClientId: Boolean get() = clientId.isNotBlank()
+    fun setClientId(value: String) { store.clientId = value.trim() }
+
     fun isLoggedIn(): Boolean = !store.token.isNullOrBlank()
 
     fun currentUser(): User? {
@@ -59,7 +61,7 @@ class ZKitRepository(private val context: Context) {
     fun logout() = store.clear()
 
     suspend fun startLogin(): DeviceAuth {
-        val result = ZKitBridge.call("login_start", JSONObject().put("client_id", CLIENT_ID))
+        val result = ZKitBridge.call("login_start", JSONObject().put("client_id", clientId))
         return DeviceAuth(
             result.getString("device_code"),
             result.getString("user_code"),
@@ -73,7 +75,7 @@ class ZKitRepository(private val context: Context) {
         val result = ZKitBridge.call(
             "login_poll",
             JSONObject()
-                .put("client_id", CLIENT_ID)
+                .put("client_id", clientId)
                 .put("device_code", deviceCode)
                 .put("interval", interval),
         )
