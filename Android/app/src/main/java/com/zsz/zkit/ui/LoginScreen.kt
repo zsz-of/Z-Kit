@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.zsz.zkit.core.Installer
 import com.zsz.zkit.core.ZKitRepository
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,7 +55,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         val code = deviceCode ?: return@LaunchedEffect
         val deadline = System.currentTimeMillis() + authExpiresIn * 1000
         while (System.currentTimeMillis() < deadline) {
-            delay(authInterval * 1000)
+            // pollLogin 内部已按 GitHub 要求等待 interval 秒。
             val result = runCatching { repository.pollLogin(code, authInterval) }.getOrNull() ?: continue
             when (result.state) {
                 ZKitRepository.AuthState.AUTHORIZED -> {
