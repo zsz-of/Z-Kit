@@ -9,6 +9,14 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // 控件树尚未完成时设置 SelectedItem 会触发原生层导航崩溃，
+        // 因此推迟到窗口激活之后再初始化选中项。
+        Activated += MainWindow_Activated;
+    }
+
+    private void MainWindow_Activated(object sender, WindowActivatedEventArgs e)
+    {
+        Activated -= MainWindow_Activated;
         NavView.SelectedItem = NavView.MenuItems[0];
     }
 
@@ -22,6 +30,7 @@ public sealed partial class MainWindow : Window
             "update" => typeof(UpdatePage),
             _ => typeof(LoginPage),
         };
+        if (ContentFrame.CurrentSourcePageType == pageType) return;
         ContentFrame.Navigate(pageType);
     }
 }
