@@ -9,6 +9,11 @@ import org.json.JSONObject
  *  所有方法返回已解析的 JSONObject，异常统一包装为 ZKitException。
  */
 object ZKitBridge {
+    init {
+        // 加载 rust 核心 JNI 库（由 Gradle 的 copyJniLibs 任务从 Core 构建产物复制）。
+        System.loadLibrary("zkit_android")
+    }
+
     @JvmStatic
     private external fun nativeCall(operation: String, payload: String): String
 
