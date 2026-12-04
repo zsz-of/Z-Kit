@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,23 +27,57 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.zsz.zkit.core.Installer
 import com.zsz.zkit.core.ZKitRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     var user by remember { mutableStateOf(repository.currentUser()) }
     var deviceCode by remember { mutableStateOf<String?>(null) }
     var userCode by remember { mutableStateOf("") }
     var verificationUri by remember { mutableStateOf("") }
+    var authInterval by remember { mutableStateOf(5L) }
+    var authExpiresIn by remember { mutableStateOf(900L) }
     var message by remember { mutableStateOf("") }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
+
+    // 设备码出现后自动持续轮询登录状态，无需用户手动点击确认。
+    LaunchedEffect(deviceCode) {
+        val code = deviceCode ?: return@LaunchedEffect
+        val deadline = System.currentTimeMillis() + authExpiresIn * 1000
+        while (System.currentTimeMillis() < deadline) {
+            delay(authInterval * 1000)
+            val result = runCatching { repository.pollLogin(code, authInterval) }.getOrNull() ?: continue
+            when (result.state) {
+                ZKitRepository.AuthState.AUTHORIZED -> {
+                    user = repository.fetchUser()
+                    deviceCode = null
+                    message = "登录成功"
+                    return@LaunchedEffect
+                }
+                ZKitRepository.AuthState.EXPIRED,
+                ZKitRepository.AuthState.DENIED,
+                ZKitRepository.AuthState.FAILED -> {
+                    message = "授权失败：${result.state}"
+                    deviceCode = null
+                    return@LaunchedEffect
+                }
+                else -> Unit
+            }
+        }
+        message = "授权超时，请重试"
+        deviceCode = null
+    }
 
     Column(
         modifier = modifier.fillMaxSize().padding(24.dp),
@@ -82,7 +117,18 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                             deviceCode = auth.deviceCode
                             userCode = auth.userCode
                             verificationUri = auth.uri
-                            message = "请在浏览器打开验证页并输入设备码"
+                            authInterval = auth.interval
+                            authExpiresIn = auth.expiresIn
+
+                            // 自动复制设备码；被拒绝/失败则仅打开浏览器，不阻断流程。
+                            val copied = runCatching {
+                                clipboard.setText(AnnotatedString(auth.userCode))
+                                true
+                            }.getOrDefault(false)
+                            message = if (copied)
+                                "设备码已复制，请在浏览器粘贴并授权"
+                            else
+                                "请在浏览器输入设备码完成授权"
                             Installer.openBrowser(context, auth.uri)
                         }
                         .onFailure { message = it.message ?: "登录失败" }
@@ -110,40 +156,18 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             }
         }
 
-        deviceCode?.let { code ->
+        deviceCode?.let {
             Spacer(Modifier.height(24.dp))
             Card {
                 Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("设备码", style = MaterialTheme.typography.labelLarge)
                     Text(userCode, style = MaterialTheme.typography.displaySmall)
                     Spacer(Modifier.height(8.dp))
+                    Text("已自动复制，正在等待授权…", style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = { Installer.openBrowser(context, verificationUri) }) {
                         Text("重新打开验证页")
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = {
-                        scope.launch {
-                            message = "正在确认授权…"
-                            val interval = 5L
-                            repeat(30) { attempt ->
-                                val result = runCatching { repository.pollLogin(code, interval) }
-                                    .getOrElse { return@launch run { message = it.message ?: "轮询失败" } }
-                                when (result.state) {
-                                    ZKitRepository.AuthState.AUTHORIZED -> {
-                                        user = repository.fetchUser()
-                                        deviceCode = null
-                                        message = "登录成功"
-                                        return@launch
-                                    }
-                                    ZKitRepository.AuthState.EXPIRED, ZKitRepository.AuthState.DENIED, ZKitRepository.AuthState.FAILED -> {
-                                        message = "授权失败：${result.state}"
-                                        return@launch
-                                    }
-                                    else -> if (attempt == 29) message = "授权超时，请重试"
-                                }
-                            }
-                        }
-                    }) { Text("我已授权，继续") }
                 }
             }
         }

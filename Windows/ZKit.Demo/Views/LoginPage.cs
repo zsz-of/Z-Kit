@@ -1,7 +1,7 @@
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.ApplicationModel.DataTransfer;
 using ZKit.Demo.Core;
 
 namespace ZKit.Demo.Views;
@@ -14,6 +14,7 @@ public sealed partial class LoginPage : Page
     private readonly TextBlock _message = new();
     private ZKitRepository.DeviceAuth? _auth;
     private string _storeClientIdOverride = "";
+    private CancellationTokenSource? _pollingCts;
 
     public LoginPage()
     {
@@ -25,6 +26,7 @@ public sealed partial class LoginPage : Page
         var scroll = new ScrollViewer { Content = _root };
         Content = scroll;
         _root.Spacing = 12;
+        Unloaded += (_, _) => _pollingCts?.Cancel();
         Render();
     }
 
@@ -107,13 +109,14 @@ public sealed partial class LoginPage : Page
                 FontSize = 32,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
             });
-            var open = new Button { Content = "打开验证页" };
+            _root.Children.Add(new TextBlock
+            {
+                Text = "设备码已自动复制，正在等待授权…",
+                Opacity = 0.7,
+            });
+            var open = new Button { Content = "重新打开验证页" };
             open.Click += (_, _) => Installer.OpenUrl(_auth.Uri);
             _root.Children.Add(open);
-
-            var confirm = new Button { Content = "我已授权，继续" };
-            confirm.Click += async (_, _) => await PollAsync();
-            _root.Children.Add(confirm);
         }
 
         _root.Children.Add(_message);
@@ -124,10 +127,29 @@ public sealed partial class LoginPage : Page
         _message.Text = "正在请求设备码…";
         try
         {
-            _auth = await Task.Run(() => _repository.StartLogin());
-            _message.Text = "请在浏览器输入设备码完成授权";
-            Installer.OpenUrl(_auth.Uri);
+            var auth = await Task.Run(() => _repository.StartLogin());
+            _auth = auth;
+
+            // 自动复制设备码到剪贴板；复制失败不影响打开浏览器。
+            try
+            {
+                var package = new DataPackage();
+                package.SetText(auth.UserCode);
+                Clipboard.SetContent(package);
+                _message.Text = "设备码已复制，请在浏览器粘贴并授权";
+            }
+            catch
+            {
+                _message.Text = "请在浏览器输入设备码完成授权";
+            }
+
+            Installer.OpenUrl(auth.Uri);
             Render();
+
+            // 自动持续轮询，无需用户手动点击确认。
+            _pollingCts?.Cancel();
+            _pollingCts = new CancellationTokenSource();
+            _ = PollLoopAsync(auth, _pollingCts.Token);
         }
         catch (Exception ex)
         {
@@ -135,38 +157,52 @@ public sealed partial class LoginPage : Page
         }
     }
 
-    private async Task PollAsync()
+    private async Task PollLoopAsync(ZKitRepository.DeviceAuth auth, CancellationToken token)
     {
-        if (_auth is null) return;
-        _message.Text = "正在确认授权…";
         try
         {
-            for (var attempt = 0; attempt < 30; attempt++)
+            // GitHub 要求两次轮询之间至少等待 interval 秒。
+            var interval = TimeSpan.FromSeconds(auth.Interval);
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(auth.ExpiresIn > 0 ? auth.ExpiresIn : 900);
+            while (!token.IsCancellationRequested && DateTimeOffset.UtcNow < deadline)
             {
-                var result = await Task.Run(() => _repository.PollLogin(_auth.DeviceCode, _auth.Interval));
+                await Task.Delay(interval, token);
+                var result = await Task.Run(() => _repository.PollLogin(auth.DeviceCode, auth.Interval), token);
                 if (result.State == ZKitRepository.AuthState.Authorized && result.Token is not null)
                 {
-                    var user = await Task.Run(() => _repository.FetchUser());
+                    var user = await Task.Run(() => _repository.FetchUser(), token);
                     _repository.SaveSession(result.Token, user);
-                    _auth = null;
-                    _message.Text = "登录成功";
-                    Render();
+                    RunOnUi(() =>
+                    {
+                        _auth = null;
+                        _message.Text = "登录成功";
+                        Render();
+                    });
                     return;
                 }
                 if (result.State is ZKitRepository.AuthState.Expired
                     or ZKitRepository.AuthState.Denied
                     or ZKitRepository.AuthState.Failed)
                 {
-                    _message.Text = $"授权失败：{result.State}";
+                    RunOnUi(() => { _message.Text = $"授权失败：{result.State}"; });
                     return;
                 }
-                await Task.Delay(TimeSpan.FromSeconds(_auth.Interval));
             }
-            _message.Text = "授权超时，请重试";
+            if (!token.IsCancellationRequested)
+            {
+                RunOnUi(() => { _message.Text = "授权超时，请重试"; });
+            }
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _message.Text = ex.Message;
+            RunOnUi(() => { _message.Text = ex.Message; });
         }
+    }
+
+    /// <summary>切回 UI 线程更新控件。</summary>
+    private void RunOnUi(Action action)
+    {
+        DispatcherQueue.TryEnqueue(() => action());
     }
 }
