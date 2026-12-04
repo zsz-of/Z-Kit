@@ -56,10 +56,20 @@ fn execute(operation: &str, payload: &str) -> std::result::Result<String, String
 
 async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
     let client = GitHubClient::new()?;
-    let token = text(&value, "token")?.to_owned();
+    if operation_needs_token(operation)
+        && value
+            .get("token")
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.is_empty())
+            .is_none()
+    {
+        return Err(zkit_core::Error::InvalidInput(
+            "请先登录 GitHub 账户".into(),
+        ));
+    }
     match operation {
         "user" => Ok(serde_json::to_string(
-            &auth::current_user(&client, &token).await?,
+            &auth::current_user(&client, text(&value, "token")?).await?,
         )?),
         "login_start" => {
             let flow = DeviceFlow::start(&client, text(&value, "client_id")?).await?;
@@ -78,7 +88,7 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
         "backup_create" => {
             let store = BackupStore::create(
                 &client,
-                token,
+                text(&value, "token")?.to_owned(),
                 text(&value, "owner")?.to_owned(),
                 text(&value, "repo")?.to_owned(),
                 text(&value, "app_id")?.to_owned(),
@@ -89,7 +99,7 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
         "backup_upload" | "backup_list" | "backup_note" | "backup_download" | "backup_delete" => {
             let store = BackupStore::create(
                 &client,
-                token,
+                text(&value, "token")?.to_owned(),
                 text(&value, "owner")?.to_owned(),
                 text(&value, "repo")?.to_owned(),
                 text(&value, "app_id")?.to_owned(),
@@ -196,4 +206,41 @@ fn text<'a>(value: &'a serde_json::Value, key: &str) -> Result<&'a str> {
         .and_then(|v| v.as_str())
         .filter(|s| !s.is_empty())
         .ok_or_else(|| zkit_core::Error::InvalidInput(format!("缺少参数：{key}")))
+}
+
+/// 无需认证的操作不能因为 payload 缺少 token 而失败。
+fn operation_needs_token(operation: &str) -> bool {
+    matches!(
+        operation,
+        "user"
+            | "backup_create"
+            | "backup_upload"
+            | "backup_list"
+            | "backup_note"
+            | "backup_download"
+            | "backup_delete"
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_operations_do_not_require_token() {
+        for operation in [
+            "login_start",
+            "login_poll",
+            "restore_zip",
+            "update_check",
+            "update_download",
+        ] {
+            assert!(
+                !operation_needs_token(operation),
+                "{operation} 不应要求 token"
+            );
+        }
+        assert!(operation_needs_token("user"));
+        assert!(operation_needs_token("backup_list"));
+    }
 }
