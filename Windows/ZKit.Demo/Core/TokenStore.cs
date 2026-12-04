@@ -1,0 +1,71 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace ZKit.Demo.Core;
+
+/// <summary>访问令牌使用 DPAPI 按当前用户加密，绝不写入明文配置。</summary>
+public sealed class TokenStore
+{
+    private readonly string _path;
+
+    public TokenStore()
+    {
+        var dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ZKit");
+        Directory.CreateDirectory(dir);
+        _path = Path.Combine(dir, "secure.dat");
+    }
+
+    private sealed class Payload
+    {
+        public string? Token { get; set; }
+        public string? Account { get; set; }
+        public string? Avatar { get; set; }
+    }
+
+    private Payload Load()
+    {
+        if (!File.Exists(_path)) return new Payload();
+        try
+        {
+            var bytes = ProtectedData.Unprotect(
+                File.ReadAllBytes(_path), null, DataProtectionScope.CurrentUser);
+            return JsonSerializer.Deserialize<Payload>(bytes) ?? new Payload();
+        }
+        catch (CryptographicException)
+        {
+            return new Payload();
+        }
+    }
+
+    private void Save(Payload payload)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+        var protectedBytes = ProtectedData.Protect(
+            bytes, null, DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(_path, protectedBytes);
+    }
+
+    public string? Token => Load().Token;
+    public string? Account => Load().Account;
+    public string? Avatar => Load().Avatar;
+    public bool IsLoggedIn => !string.IsNullOrWhiteSpace(Token);
+
+    public void Set(string token, string account, string avatar) =>
+        Save(new Payload { Token = token, Account = account, Avatar = avatar });
+
+    public void SetAccount(string account, string avatar)
+    {
+        var payload = Load();
+        payload.Account = account;
+        payload.Avatar = avatar;
+        Save(payload);
+    }
+
+    public void Clear()
+    {
+        if (File.Exists(_path)) File.Delete(_path);
+    }
+}
