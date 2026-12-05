@@ -214,10 +214,21 @@ public sealed partial class SettingsPage : Page
         _activeDialog = dialog;
         var showOperation = dialog.ShowAsync();
         var path = _selectedPath;
-        try { await Task.Run(() => _repository.StartUpload(path, NoteBox.Text)); }
+        // WinUI 控件只能在 UI 线程访问：先在 UI 线程取备注，再进后台线程调用 FFI。
+        var note = NoteBox.Text;
+        Ui(() => Status.IsOpen = false);
+        try { await Task.Run(() => _repository.StartUpload(path, note)); }
         catch (Exception ex)
         {
-            Ui(() => _uploadStage.Text = $"启动失败：{ex.GetType().Name} {ex.Message}");
+            Ui(() =>
+            {
+                dialog.Title = "上传失败";
+                dialog.CloseButtonText = "确定";
+                _uploadStage.Text = $"启动失败：{ex.GetType().Name} {ex.Message}";
+            });
+            try { await showOperation; } catch { }
+            finally { if (_activeDialog == dialog) _activeDialog = null; }
+            SetStatus($"上传失败：{ex.GetType().Name} {ex.Message}", true);
             return;
         }
 
