@@ -150,11 +150,11 @@ public sealed partial class SettingsPage : Page
     private async Task RunSafeAsync(Func<Task> action)
     {
         try { await action(); }
-        catch (ZKitAuthException)
+        catch (ZKitAuthException ex)
         {
-            _repository.Logout();
-            RenderAccount();
-            SetStatus("GitHub 登录已失效，请重新登录", true);
+            // 不要在后台刷新/更新检查的偶发 401 时自动清凭据：
+            // 这会在切换页面或重启时把已保存的登录态抹掉。只提示，由用户显式退出。
+            SetStatus($"GitHub 凭据校验失败，请检查网络或重新登录：{ex.Message}", true);
         }
         catch (Exception ex)
         {
