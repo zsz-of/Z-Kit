@@ -103,7 +103,7 @@ fun AboutUpdateCard(
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    val source = DemoHostConfig.updateSource
+    val source = DemoHostConfig.updateSource(context)
 
     fun check() {
         scope.launch {

@@ -11,10 +11,12 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * 访问令牌使用 AndroidKeyStore 中的 AES-GCM 密钥加密后保存，
- * 密钥材料永不离开安全硬件，不依赖已弃用的 security-crypto 库。
+ * 密钥材料永不离开安全硬件。凭据文件位于应用私有目录的 .zAPP 内，
+ * 不随安装包分发/复制泄露。
  */
 class TokenStore(context: Context) {
-    private val preferences = context.getSharedPreferences("zkit_secure", Context.MODE_PRIVATE)
+    private val storeDir = java.io.File(context.filesDir, ".zAPP").apply { mkdirs() }
+    private val storeFile = java.io.File(storeDir, "credentials")
     private val keyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
     private fun secretKey(): java.security.Key {
@@ -56,12 +58,27 @@ class TokenStore(context: Context) {
         String(cipher(Cipher.DECRYPT_MODE, iv).doFinal(payload), Charsets.UTF_8)
     }.getOrNull()
 
-    private fun get(key: String): String? = preferences.getString(key, null)?.let { decrypt(it) }
+    private fun readAll(): MutableMap<String, String> {
+        if (!storeFile.exists()) return mutableMapOf()
+        return runCatching {
+            val json = org.json.JSONObject(storeFile.readText(Charsets.UTF_8))
+            val map = mutableMapOf<String, String>()
+            json.keys().forEach { map[it] = json.getString(it) }
+            map
+        }.getOrDefault(mutableMapOf())
+    }
+
+    private fun writeAll(map: Map<String, String>) {
+        val json = org.json.JSONObject()
+        map.forEach { (k, v) -> json.put(k, v) }
+        storeFile.writeText(json.toString(), Charsets.UTF_8)
+    }
+
+    private fun get(key: String): String? = readAll()[key]?.let { decrypt(it) }
     private fun put(key: String, value: String?) {
-        preferences.edit().apply {
-            if (value == null) remove(key) else putString(key, encrypt(value))
-            apply()
-        }
+        val map = readAll()
+        if (value == null) map.remove(key) else map[key] = encrypt(value)
+        writeAll(map)
     }
 
     var token: String?

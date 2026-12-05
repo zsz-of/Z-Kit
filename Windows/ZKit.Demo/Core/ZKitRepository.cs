@@ -7,14 +7,11 @@ public sealed class ZKitRepository
 {
     private readonly TokenStore _store = new();
 
-    /// 内置官方 Client ID，用户无需输入；安全存储中的值仅作为高级覆盖。
-    public const string DefaultClientId = "Ov23liRk2fK9gEwUwVwW";
-    public string ClientId => string.IsNullOrWhiteSpace(_store.ClientId) ? DefaultClientId : _store.ClientId!;
+    /// 内置 Client ID 已移除：必须由宿主在 host-config.json 中填入。
+    public string ClientId => string.IsNullOrWhiteSpace(_store.ClientId) ? HostConfig.Current.ClientId : _store.ClientId!;
     public bool HasClientId => !string.IsNullOrWhiteSpace(ClientId);
     public void SetClientId(string clientId) => _store.SetClientId(clientId);
     public const string AppId = "zkit-demo";
-    public const string UpdateOwner = "zsz-of";
-    public const string UpdateRepo = "ZKit";
 
     public sealed record User(string Login, string? Name, string AvatarUrl);
     public sealed record DeviceAuth(string DeviceCode, string UserCode, string Uri, long Interval, long ExpiresIn);
