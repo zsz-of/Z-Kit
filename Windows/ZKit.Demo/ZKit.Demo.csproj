@@ -31,4 +31,11 @@
   <Target Name="BuildRustFfi" BeforeTargets="Build">
     <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\Core\build-windows.ps1&quot;" />
   </Target>
+
+  <!-- 构建后立即复制 DLL 到输出目录，避免 None Update 在评估时文件尚不存在而漏复制 -->
+  <Target Name="CopyZkitFfi" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\zkit_ffi.dll"
+          DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

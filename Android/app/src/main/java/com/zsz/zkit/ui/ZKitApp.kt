@@ -6,9 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -35,9 +34,8 @@ import com.zsz.zkit.core.ZKitRepository
 private data class Destination(val route: String, val label: String, val icon: ImageVector)
 
 private val destinations = listOf(
-    Destination("account", "账户", Icons.Filled.AccountCircle),
-    Destination("backup", "备份", Icons.Filled.Settings),
-    Destination("about", "关于", Icons.Filled.Info),
+    Destination("backup", "备份", Icons.Filled.List),
+    Destination("settings", "设置", Icons.Filled.Settings),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,7 +95,7 @@ private fun ZKitNavHost(
     padding: PaddingValues,
 ) {
     // MD3 转场：进入 400ms、退出 200ms，水平滑动 + 淡入淡出。
-    NavHost(navController = navController, startDestination = "account",
+    NavHost(navController = navController, startDestination = "backup",
         enterTransition = {
             slideInHorizontally(initialOffsetX = { it / 4 }, animationSpec = tween(400)) + fadeIn(tween(400))
         },
@@ -111,15 +109,8 @@ private fun ZKitNavHost(
             slideOutHorizontally(targetOffsetX = { it / 4 }, animationSpec = tween(200)) + fadeOut(tween(200))
         },
     ) {
-        composable("account") { LoginScreen(repository, Modifier.padding(padding)) }
         composable("backup") { BackupScreen(repository, Modifier.padding(padding)) }
-        composable("about") {
-            AboutScreen(
-                config = DemoHostConfig.aboutConfig(),
-                updateSource = DemoHostConfig.updateSource,
-                repository = repository,
-                modifier = Modifier.padding(padding),
-            )
-        }
+        composable("settings") { SettingsScreen(repository, Modifier.padding(padding)) }
     }
 }
+
