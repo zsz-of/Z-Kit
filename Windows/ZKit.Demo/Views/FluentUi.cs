@@ -11,11 +11,11 @@ namespace ZKit.Demo.Views;
 /// </summary>
 internal static class FluentUi
 {
-    public const double SpaceXs = 4;
-    public const double SpaceSm = 8;
-    public const double SpaceMd = 12;
-    public const double SpaceLg = 16;
-    public const double SpaceXl = 24;
+    public const double SpaceXs = 8;
+    public const double SpaceSm = 16;
+    public const double SpaceMd = 24;
+    public const double SpaceLg = 32;
+    public const double SpaceXl = 48;
 
     /// <summary>按语义键取系统主题画刷，缺失时回退到透明而非硬编码颜色。</summary>
     public static Brush Brush(string key) =>
