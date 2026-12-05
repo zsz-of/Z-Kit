@@ -79,6 +79,8 @@ public sealed partial class SettingsPage : Page
             AccountAvatar.ProfilePicture = null;
             AccountAvatar.Initials = "";
             AccountActionButton.Content = "登录";
+            AccountActionButton.Style = Application.Current.Resources["ZKitAccentButton"] as Style;
+            AccountActionButton.Resources.Clear();
         }
         else
         {
@@ -88,7 +90,20 @@ public sealed partial class SettingsPage : Page
             if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
                 AccountAvatar.ProfilePicture = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(user.AvatarUrl));
             AccountActionButton.Content = "退出登录";
+            AccountActionButton.Style = Application.Current.Resources["ZKitButton"] as Style;
+            ApplyDangerColors();
         }
+    }
+
+    // 「退出登录」为危险操作，保留红色；登录态使用 ZKitAccentButton 的系统强调色（蓝色）。
+    private void ApplyDangerColors()
+    {
+        AccountActionButton.Resources["ButtonBackground"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 196, 43, 28));
+        AccountActionButton.Resources["ButtonBackgroundPointerOver"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 227, 74, 58));
+        AccountActionButton.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 158, 31, 20));
+        AccountActionButton.Resources["ButtonForeground"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
+        AccountActionButton.Resources["ButtonForegroundPointerOver"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
+        AccountActionButton.Resources["ButtonForegroundPressed"] = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 255, 255, 255));
     }
 
     private async Task OpenAccountActionAsync()
