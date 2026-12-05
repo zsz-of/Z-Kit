@@ -36,6 +36,7 @@
                              IsBackButtonVisible="Collapsed"
                              IsPaneToggleButtonVisible="False"
                              DisplayModeChanged="NavView_DisplayModeChanged"
+                             IsSettingsVisible="False"
                              CompactModeThresholdWidth="641"
                              ExpandedModeThresholdWidth="1008"
                              SelectionChanged="NavView_SelectionChanged">

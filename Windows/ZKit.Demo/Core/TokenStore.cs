@@ -11,11 +11,12 @@ public sealed class TokenStore
 
     public TokenStore()
     {
+        // 凭据存于用户目录的 .zAPP，不随软件安装目录分发/复制而泄露。
         var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "ZKit");
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            ".zAPP");
         Directory.CreateDirectory(dir);
-        _path = Path.Combine(dir, "secure.dat");
+        _path = Path.Combine(dir, "zkit_secure.dat");
     }
 
     private sealed class Payload
