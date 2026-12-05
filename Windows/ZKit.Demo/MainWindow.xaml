@@ -50,9 +50,9 @@
                         <SymbolIcon Symbol="Save" />
                     </muxc:NavigationViewItem.Icon>
                 </muxc:NavigationViewItem>
-                <muxc:NavigationViewItem Content="更新" Tag="update">
+                <muxc:NavigationViewItem Content="关于" Tag="about">
                     <muxc:NavigationViewItem.Icon>
-                        <SymbolIcon Symbol="Refresh" />
+                        <SymbolIcon Symbol="Help" />
                     </muxc:NavigationViewItem.Icon>
                 </muxc:NavigationViewItem>
                 <muxc:NavigationViewItem Content="赞助" Tag="sponsor">
