@@ -63,8 +63,15 @@ public sealed class TokenStore
         Save(payload);
     }
 
-    public void Set(string token, string account, string avatar) =>
-        Save(new Payload { Token = token, Account = account, Avatar = avatar });
+    /// <summary>保存登录会话，保留用户已配置的 Client ID。</summary>
+    public void Set(string token, string account, string avatar)
+    {
+        var payload = Load();
+        payload.Token = token;
+        payload.Account = account;
+        payload.Avatar = avatar;
+        Save(payload);
+    }
 
     /// <summary>先保存令牌再获取用户信息，避免 FetchUser 因无令牌失败。</summary>
     public void SetToken(string token)
