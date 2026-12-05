@@ -69,10 +69,8 @@
                 <Setter Property="MinHeight" Value="36" />
             </Style>
 
-            <!-- 主操作按钮：强调色填充 -->
-            <Style x:Key="ZKitAccentButton" TargetType="Button">
-                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
-                <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+            <!-- 主操作按钮：基于 WinUI 内置 AccentButtonStyle，保留 PointerOver/Pressed/Disabled 视觉状态 -->
+            <Style x:Key="ZKitAccentButton" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
                 <Setter Property="CornerRadius" Value="{StaticResource ZKitButtonRadius}" />
                 <Setter Property="MinWidth" Value="120" />
                 <Setter Property="MinHeight" Value="36" />
