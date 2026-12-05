@@ -6,28 +6,71 @@
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     Title="ZKit Demo">
 
-    <muxc:NavigationView
-        x:Name="NavView"
-        IsBackButtonVisible="Collapsed"
-        PaneDisplayMode="Left"
-        SelectionChanged="NavView_SelectionChanged">
-        <muxc:NavigationView.MenuItems>
-            <muxc:NavigationViewItem Content="账户" Tag="login">
-                <muxc:NavigationViewItem.Icon>
-                    <SymbolIcon Symbol="Account" />
-                </muxc:NavigationViewItem.Icon>
-            </muxc:NavigationViewItem>
-            <muxc:NavigationViewItem Content="备份" Tag="backup">
-                <muxc:NavigationViewItem.Icon>
-                    <SymbolIcon Symbol="Save" />
-                </muxc:NavigationViewItem.Icon>
-            </muxc:NavigationViewItem>
-            <muxc:NavigationViewItem Content="更新" Tag="update">
-                <muxc:NavigationViewItem.Icon>
-                    <SymbolIcon Symbol="Refresh" />
-                </muxc:NavigationViewItem.Icon>
-            </muxc:NavigationViewItem>
-        </muxc:NavigationView.MenuItems>
-        <Frame x:Name="ContentFrame" Margin="24,0,0,0" />
-    </muxc:NavigationView>
+    <!-- Grid 两行：原生 TitleBar 与内容一体；NavigationView 侧栏由 Auto 自行折叠。 -->
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 后退与窗格开关放在标题栏里，NavigationView 内置的同名按钮已隐藏 -->
+        <muxc:TitleBar x:Name="AppTitleBar"
+                       Title="ZKit Demo"
+                       IsBackButtonVisible="True"
+                       BackRequested="AppTitleBar_BackRequested"
+                       IsPaneToggleButtonVisible="True"
+                       PaneToggleRequested="AppTitleBar_PaneToggleRequested">
+            <muxc:TitleBar.IconSource>
+                <muxc:FontIconSource Glyph="&#xE77B;" />
+            </muxc:TitleBar.IconSource>
+        </muxc:TitleBar>
+
+        <!-- PaneDisplayMode 保持默认 Auto：宽窗 Left → 中窗 LeftCompact → 窄窗 LeftMinimal -->
+        <muxc:NavigationView x:Name="NavView"
+                             Grid.Row="1"
+                             IsBackButtonVisible="Collapsed"
+                             IsPaneToggleButtonVisible="False"
+                             SelectionChanged="NavView_SelectionChanged">
+            <muxc:NavigationView.MenuItems>
+                <muxc:NavigationViewItem Content="账户" Tag="login">
+                    <muxc:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Account" />
+                    </muxc:NavigationViewItem.Icon>
+                </muxc:NavigationViewItem>
+                <muxc:NavigationViewItem Content="备份" Tag="backup">
+                    <muxc:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Save" />
+                    </muxc:NavigationViewItem.Icon>
+                </muxc:NavigationViewItem>
+                <muxc:NavigationViewItem Content="更新" Tag="update">
+                    <muxc:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Refresh" />
+                    </muxc:NavigationViewItem.Icon>
+                </muxc:NavigationViewItem>
+            </muxc:NavigationView.MenuItems>
+            <Frame x:Name="ContentFrame" />
+        </muxc:NavigationView>
+
+        <!-- 窗口有效宽度断点：窄窗无额外留白，中窗 12，宽窗 24（与 side pane 的 Auto 折叠同步） -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState>
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="641" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="ContentFrame.Margin" Value="12,0,0,0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState>
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1008" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="ContentFrame.Margin" Value="24,0,0,0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+    </Grid>
 </Window>
