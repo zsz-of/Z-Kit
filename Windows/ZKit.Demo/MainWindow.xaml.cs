@@ -170,10 +170,9 @@ public sealed partial class MainWindow : Window
         var tag = item.Tag?.ToString();
         var pageType = tag switch
         {
-            "backup" => typeof(BackupPage),
-            "about" => typeof(AboutPage),
             "sponsor" => typeof(SponsorPage),
-            _ => typeof(LoginPage),
+            "settings" => typeof(SettingsPage),
+            _ => typeof(SettingsPage),
         };
         if (ContentFrame.CurrentSourcePageType == pageType) return;
         ContentFrame.Navigate(pageType);

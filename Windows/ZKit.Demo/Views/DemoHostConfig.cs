@@ -16,11 +16,12 @@ public static class DemoHostConfig
     public static AboutConfig CreateAboutConfig()
     {
         // 使用内嵌的 app.ico 作为两张示例图标；宿主可替换为浅色/深色专用资源。
-        var icon = new BitmapImage { UriSource = new Uri("ms-appx:///Assets/app.ico") };
+        var light = new BitmapImage { UriSource = new Uri("ms-appx:///Assets/about_icon_light.png") };
+        var dark = new BitmapImage { UriSource = new Uri("ms-appx:///Assets/about_icon_dark.png") };
         return new AboutConfig(
             AppName, Author, Version, GitHubUrl,
             "以 Rust 为核心真源的跨平台组件示例。",
             new[] { new AboutLink("Releases", $"{GitHubUrl}/releases") },
-            new AboutIcon(AboutIconShape.RoundedSquare, icon, icon));
+            new AboutIcon(AboutIconShape.RoundedSquare, light, dark));
     }
 }

@@ -40,27 +40,20 @@
                              ExpandedModeThresholdWidth="1008"
                              SelectionChanged="NavView_SelectionChanged">
             <muxc:NavigationView.MenuItems>
-                <muxc:NavigationViewItem Content="账户" Tag="login">
-                    <muxc:NavigationViewItem.Icon>
-                        <SymbolIcon Symbol="Account" />
-                    </muxc:NavigationViewItem.Icon>
-                </muxc:NavigationViewItem>
-                <muxc:NavigationViewItem Content="备份" Tag="backup">
-                    <muxc:NavigationViewItem.Icon>
-                        <SymbolIcon Symbol="Save" />
-                    </muxc:NavigationViewItem.Icon>
-                </muxc:NavigationViewItem>
-                <muxc:NavigationViewItem Content="关于" Tag="about">
-                    <muxc:NavigationViewItem.Icon>
-                        <SymbolIcon Symbol="Help" />
-                    </muxc:NavigationViewItem.Icon>
-                </muxc:NavigationViewItem>
                 <muxc:NavigationViewItem Content="赞助" Tag="sponsor">
                     <muxc:NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE734;" />
                     </muxc:NavigationViewItem.Icon>
                 </muxc:NavigationViewItem>
             </muxc:NavigationView.MenuItems>
+            <muxc:NavigationView.FooterMenuItems>
+                <!-- 设置置于侧栏最底端 -->
+                <muxc:NavigationViewItem Content="设置" Tag="settings">
+                    <muxc:NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Setting" />
+                    </muxc:NavigationViewItem.Icon>
+                </muxc:NavigationViewItem>
+            </muxc:NavigationView.FooterMenuItems>
             <Frame x:Name="ContentFrame" />
         </muxc:NavigationView>
 
