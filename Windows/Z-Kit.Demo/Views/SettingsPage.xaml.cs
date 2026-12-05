@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Navigation;
 using WinRT.Interop;
 using ZKit.Demo.Core;
 
@@ -38,6 +39,13 @@ public sealed partial class SettingsPage : Page
         GitHubLink.Click += (_, _) => Installer.OpenUrl(_config.GitHubUrl);
 
         _ = RunSafeAsync(CheckAsync);
+    }
+
+    /// <summary>从其它页面切回时重新读取凭据，避免导航缓存导致账号状态停留旧值。</summary>
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        RenderAccount();
     }
 
     private void RenderAbout()

@@ -55,6 +55,12 @@ Z-Kit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核�
 | 静默安装参数 | 从 Release 元数据读取，Windows 静默安装后重启应用 | Release 元数据 |
 | 蓝奏云加速 | 解析带提取码的分享页获取直链，失败自动回退 GitHub | 蓝奏云分享链接 |
 
+## OAuth Client ID 与备份数据互通
+
+- **Client ID 按平台分开**：正式发布时，手机版本与桌面版本应各自注册独立的 GitHub OAuth App 并使用各自的 Client ID，不要共用一个。当前 Demo 为方便体验，两个平台临时共用同一个 Client ID，仅用于演示，不代表正式配置。
+- **备份数据可以互通**：备份仓库名固定为 `zkit-backup-<登录名>`，内部按 `app_id` 分目录（当前 Demo 两端均为 `zkit-demo`，即 `backups/zkit-demo/`）。只要两个平台使用**相同的 `app_id`（备份文件夹名）**，备份数据即可互相读取与恢复；`app_id` 目前在两端 Demo 中分别是 `ZKitRepository.AppId`（Windows）与 `ZKitRepository.APP_ID`（Android）常量，改它即可隔离不同客户端的备份。
+- **Client ID 配置位置**：桌面端放在程序目录 `host-config.json` 的 `ClientId`；Android 放在 `assets/host-config.json` 的 `ClientId`。字段是公开的 OAuth 标识（Device Flow 无需 Secret），用户也可在界面「高级」中覆盖。
+
 ## 目录结构
 
 ```text
