@@ -131,7 +131,7 @@ class ZKitRepository(private val context: Context) {
     }
 
     suspend fun queryUploadStatus(): UploadStatus {
-        val r = ZKitBridge.call("backup_upload_status")
+        val r = ZKitBridge.callRaw("backup_upload_status")
         return UploadStatus(
             r.optBoolean("running"), r.optBoolean("done"), r.optInt("percent"),
             r.optString("stage"), r.optString("error"), r.optString("file_name"),
@@ -229,7 +229,7 @@ class ZKitRepository(private val context: Context) {
 
     fun copyToCache(uri: Uri, displayName: String): File {
         val dir = File(context.cacheDir, "zkit-backups").apply { mkdirs() }
-        val target = File(dir, displayName)
+        val target = File(dir, displayName.ifBlank { "backup" })
         context.contentResolver.openInputStream(uri)!!.use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
