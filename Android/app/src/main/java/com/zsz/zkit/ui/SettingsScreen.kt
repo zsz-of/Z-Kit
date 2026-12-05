@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +62,9 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val config = remember { DemoHostConfig.aboutConfig(context) }
     var user by remember { mutableStateOf(repository.currentUser()) }
+
+    // 从其它页面切回时刷新账号状态，避免使用导航保存的旧状态导致“登录掉线”假象。
+    LaunchedEffect(Unit) { user = repository.currentUser() }
 
     var showAccountDialog by remember { mutableStateOf(false) }
     var showLoginDialog by remember { mutableStateOf(false) }
@@ -117,11 +121,20 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                         modifier = Modifier.size(56.dp).clip(CircleShape),
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
-                        Text(
-                            (user?.login ?: "?").take(1).uppercase(),
-                            modifier = Modifier.padding(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        if (user == null) {
+                            Icon(
+                                Icons.Filled.Person,
+                                contentDescription = "未登录用户",
+                                modifier = Modifier.padding(14.dp).size(28.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        } else {
+                            Text(
+                                user!!.login.take(1).uppercase(),
+                                modifier = Modifier.padding(16.dp),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
