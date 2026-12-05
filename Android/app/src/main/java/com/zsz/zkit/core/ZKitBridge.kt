@@ -20,14 +20,17 @@ object ZKitBridge {
     suspend fun call(operation: String, payload: JSONObject = JSONObject()): JSONObject =
         withContext(Dispatchers.IO) {
             val raw = nativeCall(operation, payload.toString())
-            val result = JSONObject(raw)
-            if (result.has("error")) throw ZKitException(result.getString("error"))
-            result
+            parse(raw)
         }
 
-    fun callBlocking(operation: String, payload: JSONObject = JSONObject()): JSONObject {
-        val result = JSONObject(nativeCall(operation, payload.toString()))
-        if (result.has("error")) throw ZKitException(result.getString("error"))
+    fun callBlocking(operation: String, payload: JSONObject = JSONObject()): JSONObject =
+        parse(nativeCall(operation, payload.toString()))
+
+    /** 状态查询等接口恒定返回 error 字段（正常时为空串），仅非空时视为异常。 */
+    private fun parse(raw: String): JSONObject {
+        val result = JSONObject(raw)
+        val message = result.optString("error")
+        if (message.isNotEmpty()) throw ZKitException(message)
         return result
     }
 }

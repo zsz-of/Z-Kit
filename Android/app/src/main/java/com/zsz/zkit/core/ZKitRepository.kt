@@ -119,6 +119,25 @@ class ZKitRepository(private val context: Context) {
         .put("repo", repo())
         .put("app_id", APP_ID)
 
+    data class UploadStatus(
+        val running: Boolean, val done: Boolean, val percent: Int,
+        val stage: String, val error: String, val fileName: String,
+    )
+
+    /** 启动后台上传，立即返回；UI 通过 queryUploadStatus 轮询进度。 */
+    suspend fun startUpload(file: File, note: String) {
+        val payload = basePayload().put("path", file.absolutePath).put("note", note)
+        ZKitBridge.call("backup_upload_start", payload)
+    }
+
+    suspend fun queryUploadStatus(): UploadStatus {
+        val r = ZKitBridge.call("backup_upload_status")
+        return UploadStatus(
+            r.optBoolean("running"), r.optBoolean("done"), r.optInt("percent"),
+            r.optString("stage"), r.optString("error"), r.optString("file_name"),
+        )
+    }
+
     suspend fun uploadBackup(file: File, note: String): Backup {
         val payload = basePayload().put("path", file.absolutePath).put("note", note)
         val result = ZKitBridge.call("backup_upload", payload)
