@@ -6,6 +6,29 @@
     xmlns:local="using:ZKit.Demo.Views">
 
     <Grid Padding="{StaticResource ZKitPagePadding}" RowSpacing="24">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <!-- 窄窗：按钮行纵向重排，避免横向溢出 -->
+                <VisualState>
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="FileRow.Orientation" Value="Vertical" />
+                        <Setter Target="ActionRow.Orientation" Value="Vertical" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState>
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1008" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="FileRow.Orientation" Value="Horizontal" />
+                        <Setter Target="ActionRow.Orientation" Value="Horizontal" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -30,14 +53,14 @@
         <Border Grid.Row="2" Style="{StaticResource ZKitCard}">
             <StackPanel Spacing="16">
                 <TextBlock Text="新建备份" Style="{StaticResource ZKitCardTitle}" />
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <StackPanel x:Name="FileRow" Orientation="Horizontal" Spacing="12">
                     <Button x:Name="PickButton" Content="选择 .zip 或 .json 文件" Style="{StaticResource ZKitButton}" />
                     <TextBlock x:Name="SelectedFile" Text="未选择文件" Style="{StaticResource ZKitCaption}"
                                VerticalAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBox x:Name="NoteBox" Header="备注（可选）"
                          PlaceholderText="为本次备份写个备注，方便日后识别" />
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <StackPanel x:Name="ActionRow" Orientation="Horizontal" Spacing="12">
                     <Button x:Name="UploadButton" Content="上传备份" Style="{StaticResource ZKitAccentButton}" />
                     <Button x:Name="RefreshButton" Content="刷新列表" Style="{StaticResource ZKitButton}" />
                 </StackPanel>
