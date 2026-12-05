@@ -24,9 +24,12 @@ public sealed class ZKitRepository
     public sealed record Backup(
         string Id, string FileName, long Size, string CreatedAt, string Note, string Format);
 
+    public sealed record InstallInfo(IReadOnlyList<string> SilentArgs, string? RestartExecutable);
+
     public sealed record Update(
         string Version, string Notes, string ReleaseUrl, string DownloadUrl,
-        string? LanzouUrl, string? LanzouPassword, string? Digest);
+        string? LanzouUrl, string? LanzouPassword, string? Digest, string InstallerKind = "exe",
+        InstallInfo? Install = null);
 
     public sealed record Downloaded(string Path, string Sha256, IReadOnlyList<string> SilentArgs, string? RestartExecutable);
 
@@ -182,14 +185,14 @@ public sealed class ZKitRepository
         });
     }
 
-    public Update? CheckUpdate(string platform = "windows-x64")
+    public Update? CheckUpdate(UpdateSource source, string platform = "windows-x64", string currentVersion = "0.1.0")
     {
         var result = ZKitBridge.Call("update_check", new JsonObject
         {
-            ["owner"] = UpdateOwner,
-            ["repo"] = UpdateRepo,
+            ["owner"] = source.Owner,
+            ["repo"] = source.Repo,
             ["platform"] = platform,
-            ["version"] = "0.1.0",
+            ["version"] = currentVersion,
         });
         if (!result.ContainsKey("version")) return null;
         var asset = result["asset"] as JsonObject;
@@ -200,10 +203,21 @@ public sealed class ZKitRepository
             asset?["browser_download_url"]?.GetValue<string>() ?? "",
             result["lanzou_url"]?.GetValue<string>(),
             result["lanzou_password"]?.GetValue<string>(),
-            asset?["digest"]?.GetValue<string>());
+            asset?["digest"]?.GetValue<string>(),
+            result["installer_kind"]?.GetValue<string>() ?? "exe",
+            ParseInstall(result["install"] as JsonObject));
     }
 
-    public Downloaded DownloadUpdate(Update update, string destination, bool preferLanzou = false)
+    private static InstallInfo? ParseInstall(JsonObject? install)
+    {
+        if (install is null) return null;
+        var args = install["silent_args"] as JsonArray ?? new JsonArray();
+        return new InstallInfo(
+            args.Select(a => a!.GetValue<string>()).ToList(),
+            install["restart_executable"]?.GetValue<string>());
+    }
+
+    public Downloaded DownloadUpdate(Update update, UpdateSource source, string destination, bool preferLanzou = false)
     {
         var updateJson = new JsonObject
         {
@@ -215,15 +229,21 @@ public sealed class ZKitRepository
                 ["browser_download_url"] = update.DownloadUrl,
                 ["digest"] = update.Digest,
             },
-            ["install"] = new JsonObject(),
+            ["install"] = update.Install is null
+                ? new JsonObject()
+                : new JsonObject
+                {
+                    ["silent_args"] = new JsonArray(update.Install.SilentArgs.Select(a => (JsonNode)JsonValue.Create(a)!).ToArray()),
+                    ["restart_executable"] = update.Install.RestartExecutable,
+                },
         };
         if (!string.IsNullOrWhiteSpace(update.LanzouUrl)) updateJson["lanzou_url"] = update.LanzouUrl;
         if (!string.IsNullOrWhiteSpace(update.LanzouPassword)) updateJson["lanzou_password"] = update.LanzouPassword;
 
         var result = ZKitBridge.Call("update_download", new JsonObject
         {
-            ["owner"] = UpdateOwner,
-            ["repo"] = UpdateRepo,
+            ["owner"] = source.Owner,
+            ["repo"] = source.Repo,
             ["platform"] = "windows-x64",
             ["destination"] = destination,
             ["prefer_lanzou"] = preferLanzou,

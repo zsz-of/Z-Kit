@@ -6,8 +6,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +37,7 @@ private data class Destination(val route: String, val label: String, val icon: I
 private val destinations = listOf(
     Destination("account", "账户", Icons.Filled.AccountCircle),
     Destination("backup", "备份", Icons.Filled.Settings),
-    Destination("update", "更新", Icons.Filled.Refresh),
+    Destination("about", "关于", Icons.Filled.Info),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,6 +113,13 @@ private fun ZKitNavHost(
     ) {
         composable("account") { LoginScreen(repository, Modifier.padding(padding)) }
         composable("backup") { BackupScreen(repository, Modifier.padding(padding)) }
-        composable("update") { UpdateScreen(repository, Modifier.padding(padding)) }
+        composable("about") {
+            AboutScreen(
+                config = DemoHostConfig.aboutConfig(),
+                updateSource = DemoHostConfig.updateSource,
+                repository = repository,
+                modifier = Modifier.padding(padding),
+            )
+        }
     }
 }
