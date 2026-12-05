@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="ZKit.Demo.Views.SponsorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    Title="赞助支持"
+    PrimaryButtonText="我已阅读，继续"
+    CloseButtonText="取消"
+    DefaultButton="Primary"
+    PrimaryButtonClick="Dialog_PrimaryButtonClick">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel Spacing="16" MaxWidth="560">
+            <TextBlock x:Name="DisclaimerText"
+                       TextWrapping="Wrap"
+                       Style="{StaticResource ZKitBody}" />
+
+            <StackPanel x:Name="MethodPanel" Visibility="Collapsed" Spacing="16">
+                <muxc:RadioButtons x:Name="MethodSelector"
+                                   Header="赞助方式"
+                                   SelectionChanged="MethodSelector_SelectionChanged" />
+
+                <Border x:Name="QrCard"
+                        Visibility="Collapsed"
+                        HorizontalAlignment="Center"
+                        Padding="16"
+                        Background="White"
+                        CornerRadius="8">
+                    <Image x:Name="QrImage" Width="256" Height="256"
+                           AutomationProperties.Name="赞助二维码" />
+                </Border>
+
+                <TextBlock x:Name="QrHint"
+                           Style="{StaticResource ZKitCaption}"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button x:Name="SaveButton" Content="保存二维码"
+                            Style="{StaticResource ZKitButton}" Click="SaveButton_Click" />
+                    <Button x:Name="OpenButton" Content="直接打开" Visibility="Collapsed"
+                            Style="{StaticResource ZKitButton}" Click="OpenButton_Click" />
+                </StackPanel>
+
+                <TextBlock x:Name="StatusText"
+                           Style="{StaticResource ZKitCaption}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

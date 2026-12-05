@@ -124,6 +124,20 @@ class ZKitRepository(private val context: Context) {
         val stage: String, val error: String, val fileName: String,
     )
 
+    data class QrMatrix(val width: Int, val modules: List<Int>) {
+        fun isDark(x: Int, y: Int): Boolean =
+            x in 0 until width && y in 0 until width && modules[y * width + x] == 1
+    }
+
+    suspend fun qrGenerate(content: String): QrMatrix {
+        val r = ZKitBridge.call("qr_generate", JSONObject().put("content", content))
+        val width = r.optInt("width")
+        val array = r.optJSONArray("modules") ?: JSONArray()
+        val modules = (0 until array.length()).map { array.optInt(it) }
+        require(width > 0 && modules.size == width * width) { "二维码矩阵无效" }
+        return QrMatrix(width, modules)
+    }
+
     /** 启动后台上传，立即返回；UI 通过 queryUploadStatus 轮询进度。 */
     suspend fun startUpload(file: File, note: String) {
         val payload = basePayload().put("path", file.absolutePath).put("note", note)

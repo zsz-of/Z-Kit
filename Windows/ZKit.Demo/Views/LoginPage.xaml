@@ -69,6 +69,16 @@
                 </StackPanel>
             </Border>
 
+            <!-- 赞助入口：点击后以 ContentDialog 展示声明、二维码与直达方式 -->
+            <Border Style="{StaticResource ZKitCard}">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="赞助支持" Style="{StaticResource ZKitCardTitle}" />
+                    <TextBlock Text="自愿支持开发者，让项目可以继续维护。"
+                               Style="{StaticResource ZKitCaption}" />
+                    <Button x:Name="SponsorButton" Content="赞助支持" Style="{StaticResource ZKitAccentButton}" />
+                </StackPanel>
+            </Border>
+
         </StackPanel>
     </ScrollViewer>
 </Page>

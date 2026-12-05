@@ -35,6 +35,7 @@ public sealed partial class LoginPage : Page
         {
             if (_auth is not null) Installer.OpenUrl(_auth.Uri);
         };
+        SponsorButton.Click += async (_, _) => await SafeAsync(OpenSponsorAsync);
         Unloaded += (_, _) => _pollingCts?.Cancel();
         Render();
     }
@@ -154,6 +155,31 @@ public sealed partial class LoginPage : Page
         {
             RunOnUi(() => SetStatus(ex.Message, true));
         }
+    }
+
+    private async Task OpenSponsorAsync()
+    {
+        // Demo 宿主传入的收款链接；接入 ZKit 的软件替换为自己的即可，组件不内置收款信息。
+        const string wechatLink = "wxp://f2f0jxTxKPAA_gbxBfWEiVO5BkK-275g2hUBU4cdDJNiwrZ5EIsM0hhZ2SA5GK2RXYn7";
+        const string alipayLink = "https://qr.alipay.com/fkx11041w0pjbbnivcyli91";
+        var config = new SponsorConfig(
+            new[]
+            {
+                new SponsorMethod("微信", wechatLink, Hint: "微信扫一扫，或长按识别二维码"),
+                new SponsorMethod(
+                    "支付宝", alipayLink,
+                    DirectUrl: SponsorLinks.AlipayDirectUrl(alipayLink),
+                    Hint: "支付宝扫一扫，也可点「直接打开」唤起支付宝"),
+            },
+            "感谢你的支持。\n\n" +
+            "1. 赞助完全自愿，属于对开发者的无偿支持，不构成商品、服务或会员购买。\n" +
+            "2. 赞助款项一经支付不予退还。\n" +
+            "3. 不得以软件后续出现问题、功能缺失或兼容性变化为由要求退款。\n" +
+            "4. 本软件按「现状」提供，不提供任何明示或默示担保。\n\n" +
+            "继续即表示你已理解并同意以上内容。");
+
+        var dialog = new SponsorDialog(config) { XamlRoot = SponsorButton.XamlRoot };
+        await dialog.ShowAsync();
     }
 
     private void RunOnUi(Action action) => DispatcherQueue.TryEnqueue(() => action());
