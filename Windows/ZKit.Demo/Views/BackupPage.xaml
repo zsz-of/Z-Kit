@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="ZKit.Demo.Views.BackupPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ZKit.Demo.Views">
+
+    <Grid Padding="{StaticResource ZKitPagePadding}" RowSpacing="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 页头 -->
+        <StackPanel Grid.Row="0" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <FontIcon Glyph="&#xE724;" FontSize="24" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <TextBlock Text="数据备份" Style="{StaticResource ZKitPageTitle}" />
+            </StackPanel>
+            <TextBlock Text="备份上传到当前账户的私有仓库，可随时恢复"
+                       Style="{StaticResource ZKitPageSubtitle}" />
+        </StackPanel>
+
+        <InfoBar x:Name="Status" Grid.Row="1" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+        <!-- 上传区 -->
+        <Border Grid.Row="2" Style="{StaticResource ZKitCard}">
+            <StackPanel Spacing="16">
+                <TextBlock Text="新建备份" Style="{StaticResource ZKitCardTitle}" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="PickButton" Content="选择 .zip 或 .json 文件" Style="{StaticResource ZKitButton}" />
+                    <TextBlock x:Name="SelectedFile" Text="未选择文件" Style="{StaticResource ZKitCaption}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBox x:Name="NoteBox" Header="备注（可选）"
+                         PlaceholderText="为本次备份写个备注，方便日后识别" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button x:Name="UploadButton" Content="上传备份" Style="{StaticResource ZKitAccentButton}" />
+                    <Button x:Name="RefreshButton" Content="刷新列表" Style="{StaticResource ZKitButton}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 列表标题 -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="备份列表" Style="{StaticResource ZKitCardTitle}" />
+            <TextBlock x:Name="ListCount" Text="暂无备份" Style="{StaticResource ZKitCaption}"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- 列表 -->
+        <ListView x:Name="BackupList" Grid.Row="4" SelectionMode="None"
+                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="local:BackupItem">
+                    <Border Style="{StaticResource ZKitCard}" Margin="0,0,0,8">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{x:Bind FileName}" Style="{StaticResource ZKitCardTitle}" />
+                            <TextBlock Text="{x:Bind Meta}" Style="{StaticResource ZKitCaption}" />
+                            <TextBlock Text="{x:Bind NoteText}" Style="{StaticResource ZKitCaption}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="改备注" Tag="{x:Bind Id}" Click="OnNoteClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
+                                <Button Content="恢复" Tag="{x:Bind Id}" Click="OnRestoreClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
+                                <Button Content="删除" Tag="{x:Bind Id}" Click="OnDeleteClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>

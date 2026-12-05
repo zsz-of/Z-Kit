@@ -1,0 +1,91 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.zsz.zkit.demo"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "com.zsz.zkit.demo"
+        minSdk = 33
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_21)
+    }
+}
+
+// 由 Rust 核心生成 JNI 动态库，业务规则不复制到 Kotlin。
+val cargoRoot = file("../../Core")
+val rustTargetDir = file("${cargoRoot}/target")
+
+fun androidTargetFor(abi: String) = when (abi) {
+    "arm64-v8a" -> "aarch64-linux-android"
+    "x86_64" -> "x86_64-linux-android"
+    else -> error("不支持的 ABI: $abi")
+}
+
+tasks.register("cargoBuildAndroid", Exec::class) {
+    workingDir = cargoRoot
+    commandLine("pwsh", "-NoProfile", "-File", file("${cargoRoot}/build-android.ps1").absolutePath)
+}
+tasks.register("copyJniLibs") {
+    dependsOn("cargoBuildAndroid")
+    doLast {
+        val pairs = mapOf(
+            "arm64-v8a" to "aarch64-linux-android",
+            "x86_64" to "x86_64-linux-android"
+        )
+        pairs.forEach { (abi, target) ->
+            val src = file("${rustTargetDir}/${target}/release/libzkit_android.so")
+            check(src.exists()) { "缺少 Rust 产物：$src，请先执行 cargo build --target $target" }
+            val dest = file("src/main/jniLibs/$abi")
+            dest.mkdirs()
+            src.copyTo(file("$dest/libzkit_android.so"), overwrite = true)
+        }
+    }
+}
+tasks.named("preBuild") {
+    dependsOn("copyJniLibs")
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.material.icons.core)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.coil.compose)
+}
