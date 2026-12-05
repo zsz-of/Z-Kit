@@ -1,0 +1,92 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace ZKit.Demo.Core;
+
+/// <summary>访问令牌使用 DPAPI 按当前用户加密，绝不写入明文配置。</summary>
+public sealed class TokenStore
+{
+    private readonly string _path;
+
+    public TokenStore()
+    {
+        var dir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ZKit");
+        Directory.CreateDirectory(dir);
+        _path = Path.Combine(dir, "secure.dat");
+    }
+
+    private sealed class Payload
+    {
+        public string? Token { get; set; }
+        public string? Account { get; set; }
+        public string? Avatar { get; set; }
+        public string? ClientId { get; set; }
+    }
+
+    private Payload Load()
+    {
+        if (!File.Exists(_path)) return new Payload();
+        try
+        {
+            var bytes = ProtectedData.Unprotect(
+                File.ReadAllBytes(_path), null, DataProtectionScope.CurrentUser);
+            return JsonSerializer.Deserialize<Payload>(bytes) ?? new Payload();
+        }
+        catch (CryptographicException)
+        {
+            return new Payload();
+        }
+    }
+
+    private void Save(Payload payload)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+        var protectedBytes = ProtectedData.Protect(
+            bytes, null, DataProtectionScope.CurrentUser);
+        File.WriteAllBytes(_path, protectedBytes);
+    }
+
+    public string? Token => Load().Token;
+    public string? Account => Load().Account;
+    public string? Avatar => Load().Avatar;
+    public string? ClientId => Load().ClientId;
+    public bool IsLoggedIn => !string.IsNullOrWhiteSpace(Token);
+
+    public void SetClientId(string clientId)
+    {
+        var payload = Load();
+        payload.ClientId = clientId.Trim();
+        Save(payload);
+    }
+
+    public void Set(string token, string account, string avatar) =>
+        Save(new Payload { Token = token, Account = account, Avatar = avatar });
+
+    /// <summary>先保存令牌再获取用户信息，避免 FetchUser 因无令牌失败。</summary>
+    public void SetToken(string token)
+    {
+        var payload = Load();
+        payload.Token = token;
+        Save(payload);
+    }
+
+    public void SetAccount(string account, string avatar)
+    {
+        var payload = Load();
+        payload.Account = account;
+        payload.Avatar = avatar;
+        Save(payload);
+    }
+
+    public void Clear()
+    {
+        var payload = Load();
+        payload.Token = null;
+        payload.Account = null;
+        payload.Avatar = null;
+        Save(payload);
+    }
+}

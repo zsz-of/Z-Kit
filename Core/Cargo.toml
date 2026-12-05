@@ -1,0 +1,32 @@
+[workspace]
+members = ["crates/zkit-core", "crates/zkit-github", "crates/zkit-lanzou", "crates/zkit-ffi", "crates/zkit-android"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "cookies", "rustls-tls", "json"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+sha2 = "0.10"
+hex = "0.4"
+semver = "1"
+zip = { version = "8", default-features = false, features = ["deflate"] }
+zkit-core = { path = "crates/zkit-core" }
+zkit-github = { path = "crates/zkit-github" }
+zkit-ffi = { path = "crates/zkit-ffi" }
+zkit-lanzou = { path = "crates/zkit-lanzou" }
+regex = "1"
+base64 = "0.22"
+url = "2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
