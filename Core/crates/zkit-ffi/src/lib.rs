@@ -237,7 +237,7 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
                         )
                         .await?,
                 )?,
-                "backup_list" => serde_json::to_value(store.list().await?)?,
+                "backup_list" => serde_json::json!({"backups": store.list().await?}),
                 "backup_note" => {
                     store
                         .set_note(text(&value, "id")?, text(&value, "note")?)

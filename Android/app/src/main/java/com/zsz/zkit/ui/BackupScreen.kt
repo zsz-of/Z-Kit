@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,8 +43,8 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var selectedName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
 
-    // 上传对话框状态
     var showUploadDialog by remember { mutableStateOf(false) }
     var uploadPercent by remember { mutableStateOf(0) }
     var uploadStage by remember { mutableStateOf("") }
@@ -64,131 +63,143 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                     backups.clear()
                     backups.addAll(list)
                     message = if (list.isEmpty()) "暂无备份" else "共 ${list.size} 个备份"
+                    isError = false
                 }
-                .onFailure { message = it.message ?: "加载备份失败" }
+                .onFailure { message = it.message ?: "加载备份失败"; isError = true }
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
-        Text("数据备份", style = MaterialTheme.typography.headlineMedium)
-        Text("备份上传到当前账户的私有仓库，可随时恢复", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(16.dp))
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+        ) {
+            Text("数据备份", style = MaterialTheme.typography.headlineMedium)
+            SectionCaption("备份上传到当前账户的私有仓库，可随时恢复")
 
-        OutlinedButton(onClick = { pickFile.launch("*/*") }, modifier = Modifier.fillMaxWidth()) {
-            Text(selectedName.ifBlank { "选择 .zip 或 .json 备份文件" })
-        }
-        Spacer(Modifier.height(8.dp))
-        OutlinedTextField(
-            value = note,
-            onValueChange = { note = it },
-            label = { Text("备注（可选）") },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-        )
-        Spacer(Modifier.height(8.dp))
-        Button(
-            onClick = {
-                val uri = selectedUri
-                if (uri == null) {
-                    message = "请先选择备份文件"
-                    return@Button
-                }
-                // 先把文件复制到缓存，再显示对话框并启动后台上传
-                val file = repository.copyToCache(uri, selectedName)
-                uploadPercent = 0
-                uploadStage = "准备上传…"
-                uploadError = ""
-                uploadDone = false
-                showUploadDialog = true
-                scope.launch {
-                    runCatching { repository.startUpload(file, note) }
-                        .onFailure { uploadError = it.message ?: "启动上传失败"; uploadDone = true }
-
-                    // 轮询进度，最长 2 分钟
-                    val deadline = System.currentTimeMillis() + 120_000
-                    while (System.currentTimeMillis() < deadline && uploadError.isBlank() && !uploadDone) {
-                        delay(300)
-                        val status = runCatching { repository.queryUploadStatus() }.getOrNull()
-                        if (status == null) {
-                            uploadError = "查询上传状态失败"
-                            break
-                        }
-                        uploadPercent = status.percent
-                        uploadStage = status.stage
-                        if (status.error.isNotBlank()) {
-                            uploadError = status.error
-                            break
-                        }
-                        if (status.done) {
-                            uploadDone = true
-                            break
-                        }
+            SurfaceCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                ) {
+                    OutlinedButton(
+                        onClick = { pickFile.launch("*/*") },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(selectedName.ifBlank { "选择 .zip 或 .json 备份文件" })
                     }
-                    if (uploadError.isBlank() && !uploadDone) uploadError = "上传超时"
-                    if (uploadDone) {
-                        selectedUri = null
-                        selectedName = ""
-                        note = ""
-                        refresh()
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = selectedUri != null,
-        ) { Text("上传备份") }
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = { note = it },
+                        label = { Text("备注（可选）") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                    )
+                    Button(
+                        onClick = {
+                            val uri = selectedUri
+                            if (uri == null) {
+                                message = "请先选择备份文件"
+                                isError = true
+                                return@Button
+                            }
+                            val file = repository.copyToCache(uri, selectedName)
+                            uploadPercent = 0
+                            uploadStage = "准备上传…"
+                            uploadError = ""
+                            uploadDone = false
+                            showUploadDialog = true
+                            scope.launch {
+                                runCatching { repository.startUpload(file, note) }
+                                    .onFailure { uploadError = it.message ?: "启动上传失败"; uploadDone = true }
 
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = { refresh() }) { Text("刷新列表") }
-        if (message.isNotBlank()) {
-            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(8.dp))
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(backups, key = { it.id }) { backup ->
-                BackupItem(
-                    backup = backup,
-                    onNote = { newNote ->
-                        scope.launch {
-                            runCatching { repository.setNote(backup.id, newNote) }
-                                .onSuccess { refresh() }
-                                .onFailure { message = it.message ?: "更新备注失败" }
-                        }
-                    },
-                    onRestore = {
-                        scope.launch {
-                            message = "正在下载并校验…"
-                            runCatching {
-                                val destination = File(repository.downloadDir(), "${backup.id}_${backup.fileName}")
-                                repository.downloadBackup(backup.id, destination)
-                                if (backup.format == "zip") {
-                                    val target = File(destination.parentFile, "restored_${backup.id}")
-                                    repository.restoreZip(destination, target)
-                                    "已恢复到 ${target.absolutePath}"
-                                } else {
-                                    "已下载到 ${destination.absolutePath}"
+                                val deadline = System.currentTimeMillis() + 120_000
+                                while (System.currentTimeMillis() < deadline && uploadError.isBlank() && !uploadDone) {
+                                    delay(300)
+                                    val status = runCatching { repository.queryUploadStatus() }.getOrNull()
+                                    if (status == null) {
+                                        uploadError = "查询上传状态失败"
+                                        break
+                                    }
+                                    uploadPercent = status.percent
+                                    uploadStage = status.stage
+                                    if (status.error.isNotBlank()) {
+                                        uploadError = status.error
+                                        break
+                                    }
+                                    if (status.done) {
+                                        uploadDone = true
+                                        break
+                                    }
                                 }
-                            }.onSuccess { message = it }
-                                .onFailure { message = it.message ?: "恢复失败" }
-                        }
-                    },
-                    onDelete = {
-                        scope.launch {
-                            runCatching { repository.deleteBackup(backup.id) }
-                                .onSuccess { refresh() }
-                                .onFailure { message = it.message ?: "删除失败" }
-                        }
-                    },
-                )
+                                if (uploadError.isBlank() && !uploadDone) uploadError = "上传超时"
+                                if (uploadDone) {
+                                    selectedUri = null
+                                    selectedName = ""
+                                    note = ""
+                                    refresh()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = selectedUri != null,
+                    ) { Text("上传备份") }
+
+                    TextButton(onClick = { refresh() }) { Text("刷新列表") }
+                    StatusText(text = message, isError = isError)
+                }
             }
+
+            Text("备份列表", style = MaterialTheme.typography.titleMedium)
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = MdSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+        ) {
+                items(backups, key = { it.id }) { backup ->
+                    BackupItem(
+                        backup = backup,
+                        onNote = { newNote ->
+                            scope.launch {
+                                runCatching { repository.setNote(backup.id, newNote) }
+                                    .onSuccess { refresh() }
+                                    .onFailure { message = it.message ?: "更新备注失败"; isError = true }
+                            }
+                        },
+                        onRestore = {
+                            scope.launch {
+                                message = "正在下载并校验…"
+                                isError = false
+                                runCatching {
+                                    val destination = File(repository.downloadDir(), "${backup.id}_${backup.fileName}")
+                                    repository.downloadBackup(backup.id, destination)
+                                    if (backup.format == "zip") {
+                                        val target = File(destination.parentFile, "restored_${backup.id}")
+                                        repository.restoreZip(destination, target)
+                                        "已恢复到 ${target.absolutePath}"
+                                    } else {
+                                        "已下载到 ${destination.absolutePath}"
+                                    }
+                                }.onSuccess { message = it }
+                                    .onFailure { message = it.message ?: "恢复失败"; isError = true }
+                            }
+                        },
+                        onDelete = {
+                            scope.launch {
+                                runCatching { repository.deleteBackup(backup.id) }
+                                    .onSuccess { refresh() }
+                                    .onFailure { message = it.message ?: "删除失败"; isError = true }
+                            }
+                        },
+                    )
+                }
         }
     }
 
-    // 上传进度/结果对话框
     if (showUploadDialog) {
         AlertDialog(
             onDismissRequest = {
-                // 上传中不允许关闭；完成后可关闭
                 if (uploadDone || uploadError.isNotBlank()) showUploadDialog = false
             },
             title = {
@@ -201,8 +212,8 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                             progress = { uploadPercent / 100f },
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Spacer(Modifier.height(8.dp))
-                        Text("$uploadPercent%  $uploadStage")
+                        Spacer(Modifier.height(MdSpacing.sm))
+                        Text("$uploadPercent%  $uploadStage", style = MaterialTheme.typography.bodyMedium)
                     } else {
                         Text(uploadError, color = MaterialTheme.colorScheme.error)
                     }
@@ -227,10 +238,15 @@ private fun BackupItem(
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(backup.note) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    SurfaceCard {
+        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm)) {
             Text(backup.fileName, style = MaterialTheme.typography.titleMedium)
-            Text("${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}")
+            Text(
+                "${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(MdSpacing.xs))
             if (editing) {
                 OutlinedTextField(
                     value = draft,
@@ -244,8 +260,8 @@ private fun BackupItem(
                     TextButton(onClick = { editing = false }) { Text("取消") }
                 }
             } else {
-                Text("备注：${backup.note.ifBlank { "无" }}")
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("备注：${backup.note.ifBlank { "无" }}", style = MaterialTheme.typography.bodyMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(MdSpacing.xxs)) {
                     TextButton(onClick = { editing = true }) { Text("改备注") }
                     TextButton(onClick = onRestore) { Text("恢复") }
                     TextButton(onClick = onDelete) { Text("删除") }

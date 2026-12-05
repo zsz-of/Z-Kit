@@ -5,50 +5,47 @@ using ZKit.Demo.Core;
 
 namespace ZKit.Demo.Views;
 
-/// <summary>备份页：选择 ZIP/JSON、上传（带进度）、列表、备注、恢复与删除。</summary>
+/// <summary>备份页：选择 ZIP/JSON、上传（带进度）、列表、备注、恢复与删除（Fluent Design）。</summary>
 public sealed partial class BackupPage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly StackPanel _root = new();
-    private readonly StackPanel _list = new();
-    private readonly TextBox _note = new() { PlaceholderText = "为本次备份写个备注，方便日后识别" };
-    private readonly TextBlock _listCount = new() { Opacity = 0.7 };
-    private readonly TextBlock _selected = new() { Text = "未选择文件" };
+    private readonly TextBlock _listCount = FluentUi.Caption("暂无备份");
+    private readonly TextBlock _selected = FluentUi.Caption("未选择文件");
+    private readonly TextBox _note = new() { PlaceholderText = "为本次备份写个备注，方便日后识别", Header = "备注（可选）" };
+    private readonly InfoBar _status = FluentUi.StatusBar();
     private string? _selectedPath;
 
-    // 上传对话框控件
     private readonly ProgressBar _uploadBar = new() { Minimum = 0, Maximum = 100, Width = 360 };
-    private readonly TextBlock _uploadStage = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _uploadStage = FluentUi.Body("准备上传…");
     private ContentDialog? _activeDialog;
 
     public BackupPage()
     {
         InitializeComponent();
-        Padding = new Thickness(32);
-        Content = new ScrollViewer { Content = _root };
-        _root.Spacing = 12;
-
-        _root.Children.Add(new TextBlock
+        Padding = new Thickness(36);
+        Content = new ScrollViewer
         {
-            Text = "数据备份",
-            FontSize = 28,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-        });
-        _root.Children.Add(new TextBlock
-        {
-            Text = "备份上传到当前账户的私有仓库，可随时恢复",
-            Opacity = 0.7,
-        });
+            Content = _root,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        _root.Spacing = FluentUi.SpaceLg;
 
+        _root.Children.Add(FluentUi.Title("数据备份"));
+        _root.Children.Add(FluentUi.Subtitle("备份上传到当前账户的私有仓库，可随时恢复"));
+        _root.Children.Add(_status);
+
+        var pickPanel = new StackPanel { Spacing = FluentUi.SpaceSm };
         var pick = new Button { Content = "选择 .zip 或 .json 文件" };
         pick.Click += async (_, _) => await RunSafeAsync(PickFileAsync);
-        _root.Children.Add(pick);
-        _root.Children.Add(_selected);
-        _root.Children.Add(_note);
-
-        var upload = new Button { Content = "上传备份" };
+        pickPanel.Children.Add(pick);
+        pickPanel.Children.Add(_selected);
+        pickPanel.Children.Add(_note);
+        var upload = FluentUi.AccentButton("上传备份");
         upload.Click += async (_, _) => await RunSafeAsync(ShowUploadDialogAsync);
-        _root.Children.Add(upload);
+        pickPanel.Children.Add(upload);
+        _root.Children.Add(FluentUi.Card(pickPanel));
 
         var refresh = new Button { Content = "刷新列表" };
         refresh.Click += async (_, _) => await RunSafeAsync(RefreshAsync);
@@ -60,10 +57,8 @@ public sealed partial class BackupPage : Page
         _ = RunSafeAsync(RefreshAsync);
     }
 
-    /// <summary>
-    /// async void 事件处理器中任何逃逸异常都会变成 WinUI stowed exception 并导致进程崩溃，
-    /// 因此所有处理器统一经此包装，确保异常被捕获并可见。
-    /// </summary>
+    private readonly StackPanel _list = new() { Spacing = FluentUi.SpaceSm };
+
     private async Task RunSafeAsync(Func<Task> action)
     {
         try
@@ -72,14 +67,13 @@ public sealed partial class BackupPage : Page
         }
         catch (Exception ex)
         {
-            try { await ShowInfoAsync("操作失败", $"{ex.GetType().Name}：{ex.Message}"); }
-            catch { /* 对话框也无法显示时不二次抛出 */ }
+            var detail = $"（0x{ex.HResult:X8}）";
+            FluentUi.ShowStatus(_status, $"{ex.GetType().Name}{detail} {ex.Message}", true);
         }
     }
 
     private void Ui(Action action) => DispatcherQueue.TryEnqueue(() => action());
 
-    /// <summary>同一时刻只允许一个 ContentDialog，显示新的之前先关闭旧的。</summary>
     private void DismissActiveDialog()
     {
         var dialog = _activeDialog;
@@ -103,30 +97,19 @@ public sealed partial class BackupPage : Page
         _selected.Text = $"已选择：{file.Name}（{FormatSize(new FileInfo(file.Path).Length)}）";
     }
 
-    /// <summary>上传对话框：实时显示百分比、阶段文字，结束后显示结果。</summary>
     private async Task ShowUploadDialogAsync()
     {
         if (_selectedPath is null || !File.Exists(_selectedPath))
         {
-            await ShowInfoAsync("请先选择备份文件", "请选择要上传的 .zip 或 .json 文件。");
+            FluentUi.ShowStatus(_status, "请先选择要上传的 .zip 或 .json 文件", true);
             return;
         }
 
         DismissActiveDialog();
+        Ui(() => { _uploadBar.Value = 0; _uploadStage.Text = "准备上传…"; });
 
-        Ui(() =>
-        {
-            _uploadBar.Value = 0;
-            _uploadStage.Text = "准备上传…";
-        });
-
-        var panel = new StackPanel { Spacing = 12, Width = 380 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"上传：{Path.GetFileName(_selectedPath)}",
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-            TextWrapping = TextWrapping.Wrap,
-        });
+        var panel = new StackPanel { Spacing = FluentUi.SpaceMd, Width = 380 };
+        panel.Children.Add(FluentUi.Subtitle($"上传：{Path.GetFileName(_selectedPath)}"));
         panel.Children.Add(_uploadBar);
         panel.Children.Add(_uploadStage);
 
@@ -149,6 +132,7 @@ public sealed partial class BackupPage : Page
         catch (Exception ex)
         {
             Ui(() => _uploadStage.Text = $"启动失败：{ex.GetType().Name} {ex.Message}");
+            FluentUi.ShowStatus(_status, "上传启动失败", true);
             return;
         }
 
@@ -200,10 +184,12 @@ public sealed partial class BackupPage : Page
             _uploadStage.Text = resultStage;
         });
 
-        // 等待用户确认结果；CloseButton 点击后 ShowAsync 完成。
         try { await showOperation; }
-        catch (Exception) { /* dialog 被 Hide 或重入时异常不应崩溃 */ }
+        catch (Exception) { }
         finally { if (_activeDialog == dialog) _activeDialog = null; }
+
+        FluentUi.ShowStatus(_status,
+            succeeded ? "备份已上传到私有仓库" : $"上传失败：{failure}", !succeeded);
 
         if (succeeded)
         {
@@ -217,21 +203,6 @@ public sealed partial class BackupPage : Page
         await RefreshAsync();
     }
 
-    private async Task ShowInfoAsync(string title, string message)
-    {
-        DismissActiveDialog();
-        var dialog = new ContentDialog
-        {
-            Title = title,
-            Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "确定",
-            XamlRoot = XamlRoot,
-        };
-        _activeDialog = dialog;
-        try { await dialog.ShowAsync(); }
-        finally { if (_activeDialog == dialog) _activeDialog = null; }
-    }
-
     private async Task RefreshAsync()
     {
         try
@@ -241,63 +212,45 @@ public sealed partial class BackupPage : Page
             {
                 _list.Children.Clear();
                 foreach (var backup in backups)
-                {
                     _list.Children.Add(BuildItem(backup));
-                }
                 _listCount.Text = backups.Count == 0 ? "暂无备份" : $"共 {backups.Count} 个备份";
             });
         }
         catch (Exception ex)
         {
-            Ui(() => _listCount.Text = $"加载失败：{ex.Message}");
+            Ui(() => FluentUi.ShowStatus(_status, $"加载失败：{ex.Message}", true));
         }
     }
 
     private FrameworkElement BuildItem(ZKitRepository.Backup backup)
     {
-        var card = new Border
-        {
-            Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-            CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16),
-            Margin = new Thickness(0, 4, 0, 4),
-        };
-        var panel = new StackPanel { Spacing = 4 };
-        panel.Children.Add(new TextBlock
-        {
-            Text = backup.FileName,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"{backup.Format.ToUpperInvariant()} · {FormatSize(backup.Size)} · {backup.CreatedAt}",
-            Opacity = 0.7,
-        });
-        panel.Children.Add(new TextBlock
-        {
-            Text = $"备注：{(string.IsNullOrWhiteSpace(backup.Note) ? "无" : backup.Note)}",
-            Opacity = 0.7,
-        });
+        var panel = new StackPanel { Spacing = FluentUi.SpaceXs };
+        panel.Children.Add(FluentUi.Body(backup.FileName));
+        panel.Children.Add(FluentUi.Caption(
+            $"{backup.Format.ToUpperInvariant()} · {FormatSize(backup.Size)} · {backup.CreatedAt}"));
+        panel.Children.Add(FluentUi.Caption(
+            $"备注：{(string.IsNullOrWhiteSpace(backup.Note) ? "无" : backup.Note)}"));
 
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FluentUi.SpaceSm };
         var note = new Button { Content = "改备注" };
-        note.Click += async (_, _) => await RunSafeAsync(() => OnNoteClick(backup.Id));
+        note.Click += async (_, _) => await RunSafeAsync(() => OnNoteClick(backup.Id, backup.Note));
         var restore = new Button { Content = "恢复" };
         restore.Click += async (_, _) => await RunSafeAsync(() => OnRestoreClick(backup));
         var delete = new Button { Content = "删除" };
-        delete.Click += async (_, _) => await RunSafeAsync(() => OnDeleteClick(backup.Id));
+        delete.Click += async (_, _) => await RunSafeAsync(() => OnDeleteClick(backup));
         actions.Children.Add(note);
         actions.Children.Add(restore);
         actions.Children.Add(delete);
         panel.Children.Add(actions);
 
-        card.Child = panel;
-        return card;
+        return FluentUi.Card(panel, FluentUi.SpaceMd);
     }
 
-    private async Task OnNoteClick(string id)
+    private async Task OnNoteClick(string id, string currentNote)
     {
         DismissActiveDialog();
+        var box = new TextBox { Header = "备注", Text = currentNote, PlaceholderText = "为备份写个备注" };
+        var capturedText = currentNote;
         var dialog = new ContentDialog
         {
             Title = "修改备注",
@@ -305,22 +258,20 @@ public sealed partial class BackupPage : Page
             CloseButtonText = "取消",
             XamlRoot = XamlRoot,
         };
-        var box = new TextBox { PlaceholderText = "备注" };
+        // dialog 关闭后访问其 Content 会抛 COMException，因此在按钮点击时读取。
+        dialog.PrimaryButtonClick += (_, _) => capturedText = box.Text;
         dialog.Content = box;
         var result = await dialog.ShowAsync();
         if (result != ContentDialogResult.Primary) return;
-        await Task.Run(() => _repository.SetNote(id, box.Text));
+        await Task.Run(() => _repository.SetNote(id, capturedText));
+        FluentUi.ShowStatus(_status, "备注已更新", false);
         await RefreshAsync();
     }
 
     private async Task OnRestoreClick(ZKitRepository.Backup backup)
     {
         DismissActiveDialog();
-        var message = new TextBlock
-        {
-            Text = "正在下载并校验完整性，请稍候…",
-            TextWrapping = TextWrapping.Wrap,
-        };
+        var message = FluentUi.Body("正在下载并校验完整性，请稍候…");
         var dialog = new ContentDialog
         {
             Title = "恢复备份",
@@ -355,9 +306,22 @@ public sealed partial class BackupPage : Page
         finally { if (_activeDialog == dialog) _activeDialog = null; }
     }
 
-    private async Task OnDeleteClick(string id)
+    private async Task OnDeleteClick(ZKitRepository.Backup backup)
     {
-        await Task.Run(() => _repository.DeleteBackup(id));
+        DismissActiveDialog();
+        var dialog = new ContentDialog
+        {
+            Title = "删除备份",
+            Content = FluentUi.Body($"确定要删除“{backup.FileName}”吗？此操作不可撤销。"),
+            PrimaryButtonText = "删除",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+        };
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary) return;
+        await Task.Run(() => _repository.DeleteBackup(backup.Id));
+        FluentUi.ShowStatus(_status, "备份已删除", false);
         await RefreshAsync();
     }
 
