@@ -31,5 +31,5 @@ public static class SponsorHostConfig
     }
 
     public const string ReminderMessage =
-        "ZKit 是免费开源项目。若它对你有帮助，是否愿意赞助支持开发者？";
+        "Z-Kit 是免费开源项目。若它对你有帮助，是否愿意赞助支持开发者？";
 }

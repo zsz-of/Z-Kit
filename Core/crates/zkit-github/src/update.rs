@@ -400,33 +400,39 @@ mod tests {
     #[test]
     fn selects_exact_platform() {
         let assets = vec![
-            asset("ZKit_android-arm64.apk"),
-            asset("ZKit_windows-x64.exe"),
+            asset("Z-Kit_android-arm64.apk"),
+            asset("Z-Kit_windows-x64.exe"),
         ];
         let manifest = ReleaseManifest::default();
         let (selected, kind) = select_asset(&assets, Platform::WindowsX64, &manifest).unwrap();
-        assert_eq!(selected.name, "ZKit_windows-x64.exe");
+        assert_eq!(selected.name, "Z-Kit_windows-x64.exe");
         assert_eq!(kind, InstallerKind::Exe);
         assert!(select_asset(&assets, Platform::AndroidX64, &manifest).is_err());
     }
 
     #[test]
     fn auto_detects_msi_and_exe_prefers_msi() {
-        let assets = vec![asset("ZKit_windows-x64.exe"), asset("ZKit_windows-x64.msi")];
+        let assets = vec![
+            asset("Z-Kit_windows-x64.exe"),
+            asset("Z-Kit_windows-x64.msi"),
+        ];
         let manifest = ReleaseManifest::default();
         let (selected, kind) = select_asset(&assets, Platform::WindowsX64, &manifest).unwrap();
-        assert_eq!(selected.name, "ZKit_windows-x64.msi");
+        assert_eq!(selected.name, "Z-Kit_windows-x64.msi");
         assert_eq!(kind, InstallerKind::Msi);
     }
 
     #[test]
     fn manifest_prefer_overrides_default() {
-        let assets = vec![asset("ZKit_windows-x64.exe"), asset("ZKit_windows-x64.msi")];
+        let assets = vec![
+            asset("Z-Kit_windows-x64.exe"),
+            asset("Z-Kit_windows-x64.msi"),
+        ];
         let manifest: ReleaseManifest =
             serde_json::from_str(r#"{"installers":{"windows-x64":{"prefer":"exe","kinds":{}}}}"#)
                 .unwrap();
         let (selected, kind) = select_asset(&assets, Platform::WindowsX64, &manifest).unwrap();
-        assert_eq!(selected.name, "ZKit_windows-x64.exe");
+        assert_eq!(selected.name, "Z-Kit_windows-x64.exe");
         assert_eq!(kind, InstallerKind::Exe);
     }
 
@@ -450,16 +456,16 @@ mod tests {
     }
     #[test]
     fn install_args_come_only_from_release() {
-        let body = "```zkit-release\n{\"installers\":{\"windows-x64\":{\"kinds\":{\"exe\":{\"silent_args\":[\"/VERYSILENT\"],\"restart_executable\":\"ZKit.exe\"}}}}}\n```";
+        let body = "```zkit-release\n{\"installers\":{\"windows-x64\":{\"kinds\":{\"exe\":{\"silent_args\":[\"/VERYSILENT\"],\"restart_executable\":\"Z-Kit.exe\"}}}}}\n```";
         let manifest = parse_release_manifest(body).unwrap();
         let install = install_for(&manifest, Platform::WindowsX64, InstallerKind::Exe);
         assert_eq!(install.silent_args, vec!["/VERYSILENT"]);
-        assert_eq!(install.restart_executable.as_deref(), Some("ZKit.exe"));
+        assert_eq!(install.restart_executable.as_deref(), Some("Z-Kit.exe"));
     }
 
     #[test]
     fn rejects_unsigned_release() {
-        let asset = asset("ZKit_windows-x64.exe");
+        let asset = asset("Z-Kit_windows-x64.exe");
         let update = parse_release_for_test(release(vec![asset.clone()])).unwrap();
         assert!(required_sha256(&update).is_err());
         let mut asset = asset;
