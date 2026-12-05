@@ -30,7 +30,13 @@ public static class ZKitBridge
                 var message = error.GetValue<string>();
                 // 状态查询等接口会恒定返回 error 字段（无错误时为空串），不能当作异常。
                 if (!string.IsNullOrEmpty(message))
+                {
+                    // 令牌失效：抛出专用异常，由页面清除凭据并提示重新登录。
+                    if (message.Contains("401", StringComparison.Ordinal)
+                        || message.Contains("Bad credentials", StringComparison.OrdinalIgnoreCase))
+                        throw new ZKitAuthException(message);
                     throw new ZKitException(message);
+                }
             }
             return json;
         }
@@ -44,4 +50,10 @@ public static class ZKitBridge
 public sealed class ZKitException : Exception
 {
     public ZKitException(string message) : base(message) { }
+}
+
+/// <summary>GitHub 返回 401：已保存的令牌失效，需要重新登录。</summary>
+public sealed class ZKitAuthException : Exception
+{
+    public ZKitAuthException(string message) : base(message) { }
 }

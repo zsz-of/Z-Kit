@@ -27,6 +27,12 @@ public sealed partial class BackupPage : Page
     private async Task RunSafeAsync(Func<Task> action)
     {
         try { await action(); }
+        catch (ZKitAuthException)
+        {
+            // 令牌失效：清除本地凭据并提示重新登录，避免反复报 401。
+            _repository.Logout();
+            SetStatus("GitHub 登录已失效，请到「账户」页重新登录", true);
+        }
         catch (Exception ex)
         {
             SetStatus($"{ex.GetType().Name}（0x{ex.HResult:X8}）：{ex.Message}", true);
