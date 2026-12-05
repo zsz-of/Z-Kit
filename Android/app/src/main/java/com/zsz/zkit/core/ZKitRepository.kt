@@ -16,8 +16,7 @@ class ZKitRepository(private val context: Context) {
 
     companion object {
         const val APP_ID = "zkit-demo"
-        /** 内置官方 Client ID（公开标识，非密钥），用户无需输入即可登录。 */
-        const val DEFAULT_CLIENT_ID = "Ov23liRk2fK9gEwUwVwW"
+    /** Client ID 由宿主在 assets/host-config.json 填入，源码中不再内置。 */
     }
 
     data class User(val login: String, val name: String?, val avatarUrl: String)
@@ -47,9 +46,9 @@ class ZKitRepository(private val context: Context) {
 
     data class Downloaded(val path: String, val sha256: String, val silentArgs: List<String>, val restartExecutable: String?)
 
-    /** 加密存储中的自定义值仅作为高级覆盖，留空则用内置默认值。 */
+    /** Client ID 由宿主在 assets/host-config.json 填入。 */
     val clientId: String
-        get() = store.clientId?.takeIf { it.isNotBlank() } ?: DEFAULT_CLIENT_ID
+        get() = store.clientId?.takeIf { it.isNotBlank() } ?: HostConfig.get(context).clientId
     val hasClientId: Boolean get() = clientId.isNotBlank()
     val clientIdOverride: String get() = store.clientId.orEmpty()
     fun setClientId(value: String) { store.clientId = value.trim().ifBlank { null } }

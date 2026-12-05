@@ -59,11 +59,12 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var isError by remember { mutableStateOf(false) }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
     var showSponsor by remember { mutableStateOf(false) }
-    // Demo 宿主传入的收款链接；接入 ZKit 的软件替换为自己的即可，组件不内置收款信息。
+    // 收款链接由宿主 host-config.json 提供，源码不内置。
     val sponsorConfig = remember {
+        val h = com.zsz.zkit.core.HostConfig.get(context)
         demoSponsorConfig(
-            wechatLink = "wxp://f2f0jxTxKPAA_gbxBfWEiVO5BkK-275g2hUBU4cdDJNiwrZ5EIsM0hhZ2SA5GK2RXYn7",
-            alipayLink = "https://qr.alipay.com/fkx11041w0pjbbnivcyli91",
+            wechatLink = h.wechatLink,
+            alipayLink = h.alipayLink,
         )
     }
 

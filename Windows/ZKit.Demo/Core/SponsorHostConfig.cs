@@ -1,11 +1,12 @@
-namespace ZKit.Demo.Core;
+using ZKit.Demo.Core;
+
+namespace ZKit.Demo.Views;
 
 /// <summary>
-/// 宿主 Demo 的赞助配置：链接由软件传入，组件本身不内置任何收款信息。
+/// 赞助配置由宿主 host-config.json 提供（不入库），组件不内置任何收款信息。
 /// </summary>
 public static class SponsorHostConfig
 {
-    /// <summary>每 N 次冷启动弹一次赞助提醒（宿主可通过 SponsorState.Configure 修改）。</summary>
     public const int RemindEveryNLaunches = 5;
 
     public const string Disclaimer =
@@ -16,20 +17,19 @@ public static class SponsorHostConfig
         "4. 本软件按「现状」提供，不提供任何明示或默示担保。\n\n" +
         "继续即表示你已理解并同意以上内容。";
 
-    public static SponsorConfig CreateSponsorConfig() => new(
-        new[]
-        {
-            new SponsorMethod("微信",
-                "wxp://f2f0jxTxKPAA_gbxBfWEiVO5BkK-275g2hUBU4cdDJNiwrZ5EIsM0hhZ2SA5GK2RXYn7",
-                Hint: "微信扫一扫"),
-            new SponsorMethod("支付宝",
-                "https://qr.alipay.com/fkx11041w0pjbbnivcyli91",
-                Hint: "支付宝扫一扫"),
-        },
-        Disclaimer);
+    public static SponsorConfig CreateSponsorConfig()
+    {
+        var cfg = HostConfig.Current;
+        var methods = new List<SponsorMethod>();
+        if (!string.IsNullOrWhiteSpace(cfg.WechatLink))
+            methods.Add(new SponsorMethod("微信", cfg.WechatLink, Hint: "微信扫一扫"));
+        if (!string.IsNullOrWhiteSpace(cfg.AlipayLink))
+            methods.Add(new SponsorMethod("支付宝", cfg.AlipayLink, Hint: "支付宝扫一扫"));
+        if (methods.Count == 0)
+            methods.Add(new SponsorMethod("赞助", "", Hint: "请在 host-config.json 中配置收款链接"));
+        return new SponsorConfig(methods, Disclaimer);
+    }
 
-    /// <summary>启动提醒文案。</summary>
     public const string ReminderMessage =
         "ZKit 是免费开源项目。若它对你有帮助，是否愿意赞助支持开发者？";
 }
-
