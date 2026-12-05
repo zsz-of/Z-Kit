@@ -27,7 +27,10 @@ public static class ZKitBridge
             var json = JsonNode.Parse(raw) as JsonObject ?? new JsonObject();
             if (json.TryGetPropertyValue("error", out var error) && error is not null)
             {
-                throw new ZKitException(error.GetValue<string>());
+                var message = error.GetValue<string>();
+                // 状态查询等接口会恒定返回 error 字段（无错误时为空串），不能当作异常。
+                if (!string.IsNullOrEmpty(message))
+                    throw new ZKitException(message);
             }
             return json;
         }

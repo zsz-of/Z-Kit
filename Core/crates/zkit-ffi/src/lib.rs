@@ -1,5 +1,6 @@
 use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::{LazyLock, Mutex};
 use zkit_core::Result;
 use zkit_github::{
     GitHubClient,
@@ -7,6 +8,26 @@ use zkit_github::{
     backup::BackupStore,
     update::{Platform, UpdateChecker},
 };
+
+/// 后台上传的当前状态。UI 通过 backup_upload_status 轮询以显示详细进度。
+#[derive(Default, Clone)]
+struct UploadStatus {
+    running: bool,
+    done: bool,
+    percent: u8,
+    stage: String,
+    error: String,
+    file_name: String,
+}
+
+static UPLOAD_STATUS: LazyLock<Mutex<UploadStatus>> =
+    LazyLock::new(|| Mutex::new(UploadStatus::default()));
+
+fn set_upload_status(update: impl FnOnce(&mut UploadStatus)) {
+    if let Ok(mut status) = UPLOAD_STATUS.lock() {
+        update(&mut status);
+    }
+}
 
 /// 所有桥接函数返回 JSON 字符串；调用方必须通过 zkit_free 释放。
 ///
@@ -84,6 +105,108 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
             )?;
             let state = flow.poll_token().await?;
             Ok(serde_json::json!({"state": state.as_str(), "token": match state { AuthState::Authorized(ref token) => serde_json::Value::String(token.clone()), _ => serde_json::Value::Null }}).to_string())
+        }
+        "backup_upload_status" => {
+            let status = UPLOAD_STATUS
+                .lock()
+                .map_err(|_| zkit_core::Error::InvalidInput("状态锁异常".into()))?;
+            Ok(serde_json::json!({
+                "running": status.running,
+                "done": status.done,
+                "percent": status.percent,
+                "stage": status.stage,
+                "error": status.error,
+                "file_name": status.file_name,
+            })
+            .to_string())
+        }
+        "backup_upload_start" => {
+            // 复制所有参数到 owned，供后台线程使用。
+            let token = text(&value, "token")?.to_owned();
+            let owner = text(&value, "owner")?.to_owned();
+            let repo = text(&value, "repo")?.to_owned();
+            let app_id = text(&value, "app_id")?.to_owned();
+            let path = text(&value, "path")?.to_owned();
+            let note = optional_text(&value, "note");
+            let file_name = std::path::Path::new(&path)
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("备份文件")
+                .to_owned();
+            set_upload_status(|s| {
+                *s = UploadStatus {
+                    running: true,
+                    done: false,
+                    percent: 0,
+                    stage: "准备上传…".into(),
+                    error: String::new(),
+                    file_name,
+                };
+            });
+            std::thread::spawn(move || {
+                let runtime = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(rt) => rt,
+                    Err(e) => {
+                        set_upload_status(|s| {
+                            s.running = false;
+                            s.error = format!("运行时错误：{e}");
+                        });
+                        return;
+                    }
+                };
+                runtime.block_on(async {
+                    match GitHubClient::new() {
+                        Ok(client) => {
+                            let store = match BackupStore::create(
+                                &client, token, owner, repo, app_id,
+                            )
+                            .await
+                            {
+                                Ok(s) => s,
+                                Err(e) => {
+                                    set_upload_status(|s| {
+                                        s.running = false;
+                                        s.error = e.to_string();
+                                    });
+                                    return;
+                                }
+                            };
+                            match store
+                                .upload_with_progress(
+                                    std::path::Path::new(&path),
+                                    note,
+                                    |percent, stage| {
+                                        set_upload_status(|s| {
+                                            s.percent = percent;
+                                            s.stage = stage.into();
+                                        });
+                                    },
+                                )
+                                .await
+                            {
+                                Ok(_) => set_upload_status(|s| {
+                                    s.running = false;
+                                    s.done = true;
+                                    s.percent = 100;
+                                    s.stage = "上传完成".into();
+                                }),
+                                Err(e) => set_upload_status(|s| {
+                                    s.running = false;
+                                    s.error = e.to_string();
+                                }),
+                            }
+                        }
+                        Err(e) => set_upload_status(|s| {
+                            s.running = false;
+                            s.error = e.to_string();
+                        }),
+                    }
+                });
+            });
+            Ok(serde_json::json!({"started":true}).to_string())
         }
         "backup_create" => {
             let store = BackupStore::create(
@@ -224,6 +347,7 @@ fn operation_needs_token(operation: &str) -> bool {
         "user"
             | "backup_create"
             | "backup_upload"
+            | "backup_upload_start"
             | "backup_list"
             | "backup_note"
             | "backup_download"
@@ -234,6 +358,15 @@ fn operation_needs_token(operation: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn upload_status_is_queryable_without_token() {
+        let result = execute("backup_upload_status", "{}");
+        assert!(result.is_ok(), "状态查询不应失败：{:?}", result);
+        let json: serde_json::Value = serde_json::from_str(&result.unwrap()).unwrap();
+        assert!(json.get("running").is_some(), "应返回 running 字段");
+        assert!(json.get("percent").is_some(), "应返回 percent 字段");
+    }
 
     #[test]
     fn public_operations_do_not_require_token() {

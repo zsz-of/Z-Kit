@@ -98,6 +98,29 @@ public sealed class ZKitRepository
         ["app_id"] = AppId,
     };
 
+    public sealed record UploadStatus(bool Running, bool Done, int Percent, string Stage, string Error, string FileName);
+
+    /// 启动后台上传，立即返回；UI 通过 QueryUploadStatus 轮询进度。
+    public void StartUpload(string path, string note)
+    {
+        var payload = BasePayload();
+        payload["path"] = path;
+        payload["note"] = note;
+        ZKitBridge.Call("backup_upload_start", payload);
+    }
+
+    public UploadStatus QueryUploadStatus()
+    {
+        var result = ZKitBridge.Call("backup_upload_status");
+        return new UploadStatus(
+            result["running"]?.GetValue<bool>() ?? false,
+            result["done"]?.GetValue<bool>() ?? false,
+            result["percent"]?.GetValue<int>() ?? 0,
+            result["stage"]?.GetValue<string>() ?? "",
+            result["error"]?.GetValue<string>() ?? "",
+            result["file_name"]?.GetValue<string>() ?? "");
+    }
+
     public Backup UploadBackup(string path, string note)
     {
         var payload = BasePayload();

@@ -102,6 +102,17 @@ impl<'a> BackupStore<'a> {
     }
 
     pub async fn upload(&self, file: &Path, note: impl Into<String>) -> Result<Backup> {
+        self.upload_with_progress(file, note, |_, _| {}).await
+    }
+
+    /// 带分阶段进度的上传。回调参数：(百分比, 阶段描述)。
+    pub async fn upload_with_progress(
+        &self,
+        file: &Path,
+        note: impl Into<String>,
+        progress: impl Fn(u8, &str),
+    ) -> Result<Backup> {
+        progress(5, "读取本地备份文件…");
         let bytes = std::fs::read(file)?;
         if bytes.is_empty() {
             return Err(Error::InvalidInput("备份文件不能为空".into()));
@@ -141,13 +152,16 @@ impl<'a> BackupStore<'a> {
             note: note.into(),
             format,
         };
+        progress(25, "正在上传备份文件…");
         self.put_base64(&self.data_path(&backup.file_name), &bytes)
             .await?;
+        progress(70, "正在更新备份清单…");
         let mut manifest = self.manifest().await.unwrap_or_default();
         if !manifest.backups.iter().any(|item| item.id == backup.id) {
             manifest.backups.push(backup.clone());
         }
         self.write_manifest(&manifest).await?;
+        progress(100, "上传完成");
         Ok(backup)
     }
 
