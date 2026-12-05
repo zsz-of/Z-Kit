@@ -45,7 +45,7 @@ public sealed partial class LoginPage : Page
         var user = _repository.CurrentUser();
         if (user is not null)
         {
-            var inner = new StackPanel { Spacing = FluentUi.SpaceSm };
+            var inner = new StackPanel { Spacing = FluentUi.SpaceMd };
             if (!string.IsNullOrWhiteSpace(user.AvatarUrl))
             {
                 inner.Children.Add(new PersonPicture
@@ -100,7 +100,7 @@ public sealed partial class LoginPage : Page
 
         if (_auth is not null)
         {
-            var inner = new StackPanel { Spacing = FluentUi.SpaceSm };
+            var inner = new StackPanel { Spacing = FluentUi.SpaceMd };
             inner.Children.Add(FluentUi.Caption("设备码"));
             inner.Children.Add(new TextBlock
             {

@@ -230,16 +230,27 @@ impl<'a> BackupStore<'a> {
             .position(|b| b.id == id)
             .ok_or_else(|| Error::InvalidInput("备份不存在".into()))?;
         let backup = manifest.backups.remove(index);
+        let path = format!(
+            "/repos/{}/{}/contents/{}",
+            self.owner,
+            self.repo,
+            self.data_path(&backup.file_name)
+        );
+        // GitHub Contents API 删除文件必须提供该文件的 blob sha，否则返回 422。
+        let existing = self.client.get::<Value>(&path, &self.token).await?;
+        let sha = existing
+            .get("sha")
+            .and_then(Value::as_str)
+            .ok_or_else(|| Error::InvalidInput("备份文件信息缺失，无法删除".into()))?
+            .to_owned();
         self.client
             .delete(
-                &format!(
-                    "/repos/{}/{}/contents/{}",
-                    self.owner,
-                    self.repo,
-                    self.data_path(&backup.file_name)
-                ),
+                &path,
                 &self.token,
-                Some(json!({"message": format!("Delete backup {}", backup.id)})),
+                Some(json!({
+                    "message": format!("Delete backup {}", backup.id),
+                    "sha": sha,
+                })),
             )
             .await?;
         self.write_manifest(&manifest).await

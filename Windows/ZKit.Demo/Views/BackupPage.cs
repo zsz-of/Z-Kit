@@ -36,7 +36,7 @@ public sealed partial class BackupPage : Page
         _root.Children.Add(FluentUi.Subtitle("备份上传到当前账户的私有仓库，可随时恢复"));
         _root.Children.Add(_status);
 
-        var pickPanel = new StackPanel { Spacing = FluentUi.SpaceSm };
+        var pickPanel = new StackPanel { Spacing = FluentUi.SpaceMd };
         var pick = new Button { Content = "选择 .zip 或 .json 文件" };
         pick.Click += async (_, _) => await RunSafeAsync(PickFileAsync);
         pickPanel.Children.Add(pick);
@@ -57,7 +57,7 @@ public sealed partial class BackupPage : Page
         _ = RunSafeAsync(RefreshAsync);
     }
 
-    private readonly StackPanel _list = new() { Spacing = FluentUi.SpaceSm };
+    private readonly StackPanel _list = new() { Spacing = FluentUi.SpaceLg };
 
     private async Task RunSafeAsync(Func<Task> action)
     {
@@ -224,14 +224,14 @@ public sealed partial class BackupPage : Page
 
     private FrameworkElement BuildItem(ZKitRepository.Backup backup)
     {
-        var panel = new StackPanel { Spacing = FluentUi.SpaceXs };
+        var panel = new StackPanel { Spacing = FluentUi.SpaceMd };
         panel.Children.Add(FluentUi.Body(backup.FileName));
         panel.Children.Add(FluentUi.Caption(
             $"{backup.Format.ToUpperInvariant()} · {FormatSize(backup.Size)} · {backup.CreatedAt}"));
         panel.Children.Add(FluentUi.Caption(
             $"备注：{(string.IsNullOrWhiteSpace(backup.Note) ? "无" : backup.Note)}"));
 
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FluentUi.SpaceSm };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FluentUi.SpaceMd };
         var note = new Button { Content = "改备注" };
         note.Click += async (_, _) => await RunSafeAsync(() => OnNoteClick(backup.Id, backup.Note));
         var restore = new Button { Content = "恢复" };

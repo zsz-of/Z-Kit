@@ -9,7 +9,7 @@ public sealed partial class UpdatePage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly StackPanel _root = new();
-    private readonly StackPanel _details = new() { Spacing = FluentUi.SpaceSm };
+    private readonly StackPanel _details = new() { Spacing = FluentUi.SpaceMd };
     private readonly InfoBar _status = FluentUi.StatusBar();
     private readonly ProgressBar _busyBar = new() { IsIndeterminate = true, Visibility = Visibility.Collapsed };
     private ZKitRepository.Update? _update;
@@ -64,7 +64,7 @@ public sealed partial class UpdatePage : Page
             }
 
             FluentUi.ShowStatus(_status, $"发现新版本 {_update.Version}", false);
-            var panel = new StackPanel { Spacing = FluentUi.SpaceSm };
+            var panel = new StackPanel { Spacing = FluentUi.SpaceMd };
             panel.Children.Add(FluentUi.Body($"版本 {_update.Version}"));
             panel.Children.Add(FluentUi.Caption("更新说明"));
             panel.Children.Add(FluentUi.Body(string.IsNullOrWhiteSpace(_update.Notes) ? "暂无更新说明" : _update.Notes));
