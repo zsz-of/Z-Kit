@@ -166,10 +166,7 @@ public sealed partial class LoginPage : Page
             new[]
             {
                 new SponsorMethod("微信", wechatLink, Hint: "微信扫一扫，或长按识别二维码"),
-                new SponsorMethod(
-                    "支付宝", alipayLink,
-                    DirectUrl: SponsorLinks.AlipayDirectUrl(alipayLink),
-                    Hint: "支付宝扫一扫，也可点「直接打开」唤起支付宝"),
+                new SponsorMethod("支付宝", alipayLink, Hint: "支付宝扫一扫"),
             },
             "感谢你的支持。\n\n" +
             "1. 赞助完全自愿，属于对开发者的无偿支持，不构成商品、服务或会员购买。\n" +
