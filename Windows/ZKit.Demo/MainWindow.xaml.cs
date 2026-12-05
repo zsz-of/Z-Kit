@@ -18,6 +18,9 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
+        // 标题栏一体化：隐藏系统灰条，用 TitleBar 控件作为拖拽区。
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
         SizeWindow();
         // 控件树尚未完成时设置 SelectedItem 会触发原生层导航崩溃，
         // 因此推迟到窗口激活之后再初始化选中项。
@@ -39,6 +42,16 @@ public sealed partial class MainWindow : Window
     {
         Activated -= MainWindow_Activated;
         NavView.SelectedItem = NavView.MenuItems[0];
+    }
+
+    private void AppTitleBar_BackRequested(TitleBar sender, object args)
+    {
+        if (ContentFrame.CanGoBack) ContentFrame.GoBack();
+    }
+
+    private void AppTitleBar_PaneToggleRequested(TitleBar sender, object args)
+    {
+        NavView.IsPaneOpen = !NavView.IsPaneOpen;
     }
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
