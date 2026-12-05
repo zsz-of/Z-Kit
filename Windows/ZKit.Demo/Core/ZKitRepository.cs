@@ -30,6 +30,19 @@ public sealed class ZKitRepository
 
     public sealed record Downloaded(string Path, string Sha256, IReadOnlyList<string> SilentArgs, string? RestartExecutable);
 
+    public sealed record QrMatrix(int Width, IReadOnlyList<int> Modules);
+
+    /// <summary>由宿主传入的链接生成二维码矩阵；不内置任何收款地址。</summary>
+    public QrMatrix QrGenerate(string content)
+    {
+        var result = ZKitBridge.Call("qr_generate", new JsonObject { ["content"] = content });
+        var width = result["width"]!.GetValue<int>();
+        var modules = result["modules"]!.AsArray()
+            .Select(node => node!.GetValue<int>())
+            .ToList();
+        return new QrMatrix(width, modules);
+    }
+
     public bool IsLoggedIn => _store.IsLoggedIn;
     public User? CurrentUser()
     {

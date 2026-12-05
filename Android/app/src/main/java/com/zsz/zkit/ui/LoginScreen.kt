@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -57,6 +58,14 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
+    var showSponsor by remember { mutableStateOf(false) }
+    // Demo 宿主传入的收款链接；接入 ZKit 的软件替换为自己的即可，组件不内置收款信息。
+    val sponsorConfig = remember {
+        demoSponsorConfig(
+            wechatLink = "wxp://f2f0jxTxKPAA_gbxBfWEiVO5BkK-275g2hUBU4cdDJNiwrZ5EIsM0hhZ2SA5GK2RXYn7",
+            alipayLink = "https://qr.alipay.com/fkx11041w0pjbbnivcyli91",
+        )
+    }
 
     LaunchedEffect(deviceCode) {
         val code = deviceCode ?: return@LaunchedEffect
@@ -232,6 +241,28 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             }
         }
 
+        // 赞助入口：点击后以 MD3 弹窗展示声明、二维码与直达方式
+        SurfaceCard {
+            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md)) {
+                Text("赞助支持", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(MdSpacing.xs))
+                SectionCaption("自愿支持开发者，让项目可以继续维护")
+                Spacer(Modifier.height(MdSpacing.sm))
+                FilledTonalButton(
+                    onClick = { showSponsor = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text("赞助支持") }
+            }
+        }
+
         StatusText(text = message, isError = isError)
+    }
+
+    if (showSponsor) {
+        SponsorDialog(
+            config = sponsorConfig,
+            repository = repository,
+            onDismiss = { showSponsor = false },
+        )
     }
 }
