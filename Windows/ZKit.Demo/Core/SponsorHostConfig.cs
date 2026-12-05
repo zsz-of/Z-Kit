@@ -21,7 +21,7 @@ public static class SponsorHostConfig
         {
             new SponsorMethod("微信",
                 "wxp://f2f0jxTxKPAA_gbxBfWEiVO5BkK-275g2hUBU4cdDJNiwrZ5EIsM0hhZ2SA5GK2RXYn7",
-                Hint: "微信扫一扫，或长按识别二维码"),
+                Hint: "微信扫一扫"),
             new SponsorMethod("支付宝",
                 "https://qr.alipay.com/fkx11041w0pjbbnivcyli91",
                 Hint: "支付宝扫一扫"),
@@ -32,3 +32,4 @@ public static class SponsorHostConfig
     public const string ReminderMessage =
         "ZKit 是免费开源项目。若它对你有帮助，是否愿意赞助支持开发者？";
 }
+
