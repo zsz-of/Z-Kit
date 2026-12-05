@@ -51,30 +51,7 @@
                         <TextBlock x:Name="AccountSub" Text="点击右侧按钮登录 GitHub 账户" Style="{StaticResource ZKitCaption}" />
                     </StackPanel>
                     <Button x:Name="AccountActionButton" Grid.Column="2" VerticalAlignment="Center"
-                            Content="退出登录">
-                        <Button.Resources>
-                            <ResourceDictionary>
-                                <ResourceDictionary.ThemeDictionaries>
-                                    <ResourceDictionary x:Key="Light">
-                                        <SolidColorBrush x:Key="ButtonBackground" Color="#C42B1C" />
-                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E34A3A" />
-                                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#9E1F14" />
-                                        <SolidColorBrush x:Key="ButtonForeground" Color="White" />
-                                        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="White" />
-                                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White" />
-                                    </ResourceDictionary>
-                                    <ResourceDictionary x:Key="Dark">
-                                        <SolidColorBrush x:Key="ButtonBackground" Color="#C42B1C" />
-                                        <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#E34A3A" />
-                                        <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#9E1F14" />
-                                        <SolidColorBrush x:Key="ButtonForeground" Color="White" />
-                                        <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="White" />
-                                        <SolidColorBrush x:Key="ButtonForegroundPressed" Color="White" />
-                                    </ResourceDictionary>
-                                </ResourceDictionary.ThemeDictionaries>
-                            </ResourceDictionary>
-                        </Button.Resources>
-                    </Button>
+                            Content="登录" Style="{StaticResource ZKitAccentButton}" />
                 </Grid>
             </Border>
 

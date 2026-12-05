@@ -76,6 +76,7 @@
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>
