@@ -301,6 +301,10 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
                 .await?;
             Ok(serde_json::to_string(&downloaded)?)
         }
+        "qr_generate" => {
+            let matrix = zkit_core::qr::generate(text(&value, "content")?)?;
+            Ok(serde_json::to_string(&matrix)?)
+        }
         _ => Err(zkit_core::Error::InvalidInput("未知操作".into())),
     }
 }
@@ -376,6 +380,7 @@ mod tests {
             "restore_zip",
             "update_check",
             "update_download",
+            "qr_generate",
         ] {
             assert!(
                 !operation_needs_token(operation),
@@ -384,5 +389,15 @@ mod tests {
         }
         assert!(operation_needs_token("user"));
         assert!(operation_needs_token("backup_list"));
+    }
+
+    #[test]
+    fn qr_generate_returns_matrix_without_token() {
+        let payload = serde_json::json!({"content": "https://example.com/sponsor"}).to_string();
+        let result = execute("qr_generate", &payload);
+        assert!(result.is_ok(), "二维码生成不应需要 token：{:?}", result);
+        let json: serde_json::Value = serde_json::from_str(&result.unwrap()).unwrap();
+        assert!(json.get("width").and_then(|v| v.as_u64()).unwrap_or(0) > 0);
+        assert!(json.get("modules").and_then(|v| v.as_array()).is_some());
     }
 }
