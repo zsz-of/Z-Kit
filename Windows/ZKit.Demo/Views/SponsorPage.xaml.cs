@@ -13,28 +13,36 @@ using ZKit.Demo.Core;
 namespace ZKit.Demo.Views;
 
 /// <summary>
-/// 赞助弹窗（原生 WinUI ContentDialog）：声明 + 方式二维码并排展示。
-/// 链接与说明由宿主传入的 [config] 提供，组件不内置收款信息。
-/// 保存必须先在文件选择器确定位置；取消则不保存，成功后显示对勾动画。
+/// 赞助页面：必须先接受协议才展示二维码。链接与说明由宿主配置传入，组件不内置收款信息。
 /// </summary>
-public sealed partial class SponsorDialog : ContentDialog
+public sealed partial class SponsorPage : Page
 {
     private readonly ZKitRepository _repository = new();
     private readonly IReadOnlyList<SponsorMethod> _methods;
     private readonly Dictionary<int, WriteableBitmap> _qrImages = new();
 
-    public SponsorDialog(SponsorConfig config)
+    public SponsorPage()
     {
-        _methods = config.Methods;
+        _methods = SponsorHostConfig.CreateSponsorConfig().Methods;
         InitializeComponent();
-        DisclaimerText.Text = config.Disclaimer;
-        BuildQrCards();
+        AgreementText.Text = SponsorHostConfig.Disclaimer;
+        AcceptButton.Click += AcceptButton_Click;
+        DeclineButton.Click += (_, _) => Frame?.GoBack();
+        RenderGate();
     }
 
-    private void Dialog_Loaded(object sender, RoutedEventArgs e)
+    private void RenderGate()
     {
-        var width = XamlRoot?.Size.Width ?? 0;
-        QrPanel.Orientation = width >= 760 ? Orientation.Horizontal : Orientation.Vertical;
+        var accepted = SponsorState.AgreementAccepted;
+        AgreementCard.Visibility = accepted ? Visibility.Collapsed : Visibility.Visible;
+        QrSection.Visibility = accepted ? Visibility.Visible : Visibility.Collapsed;
+        if (accepted && QrPanel.Children.Count == 0) BuildQrCards();
+    }
+
+    private void AcceptButton_Click(object sender, RoutedEventArgs e)
+    {
+        SponsorState.AcceptAgreement();
+        RenderGate();
     }
 
     private void BuildQrCards()
@@ -123,7 +131,6 @@ public sealed partial class SponsorDialog : ContentDialog
         }
         var method = _methods[index];
 
-        // 必须先选择保存位置；用户取消则直接返回，不保存。
         var picker = new FileSavePicker
         {
             SuggestedStartLocation = PickerLocationId.PicturesLibrary,
@@ -136,7 +143,7 @@ public sealed partial class SponsorDialog : ContentDialog
             InitializeWithWindow.Initialize(picker, hwnd);
         }
         var file = await picker.PickSaveFileAsync();
-        if (file is null) return;
+        if (file is null) return; // 取消则不保存
 
         try
         {
@@ -157,7 +164,6 @@ public sealed partial class SponsorDialog : ContentDialog
         }
     }
 
-    /// <summary>成功后按钮短暂显示对勾动画，再恢复原文字。</summary>
     private async Task ShowSavedCheckAsync(Button button)
     {
         var original = button.Content;
