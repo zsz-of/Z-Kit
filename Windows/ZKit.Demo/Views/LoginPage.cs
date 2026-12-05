@@ -37,6 +37,7 @@ public sealed partial class LoginPage : Page
         };
         SponsorButton.Click += async (_, _) => await SafeAsync(OpenSponsorAsync);
         Unloaded += (_, _) => _pollingCts?.Cancel();
+        // 进入账户页时同步 UI：若令牌已被备份页判失效并清除，这里会显示为未登录。
         Render();
     }
 

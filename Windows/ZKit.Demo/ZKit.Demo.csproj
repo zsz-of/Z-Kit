@@ -23,8 +23,12 @@
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
-  <!-- rust 核心的 C ABI 动态库，先由 Core/build-windows.ps1 生成到本目录 -->
+  <!-- rust 核心的 C ABI 动态库：每次构建前自动重建并复制，避免从工作树启动时缺 DLL -->
   <ItemGroup>
     <None Update="zkit_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="BuildRustFfi" BeforeTargets="Build">
+    <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\..\..\Core\build-windows.ps1&quot;" />
+  </Target>
 </Project>
