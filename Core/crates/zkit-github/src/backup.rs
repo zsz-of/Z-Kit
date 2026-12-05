@@ -86,7 +86,7 @@ impl<'a> BackupStore<'a> {
             }
             Err(Error::GitHub { status: 404, .. }) => {
                 store.client.post::<Value>("/user/repos", &store.token, json!({
-                    "name": store.repo, "private": true, "description": "ZKit 私有数据备份", "auto_init": true
+                    "name": store.repo, "private": true, "description": "Z-Kit 私有数据备份", "auto_init": true
                 })).await?;
             }
             Err(error) => return Err(error),
@@ -294,7 +294,7 @@ impl<'a> BackupStore<'a> {
             .put::<Value>(
                 &format!("/repos/{}/{}/contents/{path}", self.owner, self.repo),
                 &self.token,
-                json!({"message": "Upload ZKit backup", "content": encode(bytes)}),
+                json!({"message": "Upload Z-Kit backup", "content": encode(bytes)}),
             )
             .await?;
         Ok(())

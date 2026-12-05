@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 use std::time::Duration;
 use zkit_core::{Error, Result};
 
-pub const USER_AGENT: &str = concat!("ZKit/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("Z-Kit/", env!("CARGO_PKG_VERSION"));
 /// 网络请求超时。国内直连 GitHub 可能很慢，但必须有上限，否则界面会一直无响应。
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
