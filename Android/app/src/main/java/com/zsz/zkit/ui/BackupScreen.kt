@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
@@ -82,7 +82,8 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    // 整页一起滚动：标题、上传卡片与备份列表同属一个滚动容器，避免上下两段各自滚动。
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
             modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
@@ -145,11 +146,11 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             Text("备份列表", style = MaterialTheme.typography.titleMedium)
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = MdSpacing.sm),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MdSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
         ) {
-            items(backups, key = { it.id }) { backup ->
+            backups.forEach { backup ->
                 AnimatedVisibility(visible = true, enter = fadeIn() + expandVertically()) {
                     ListItem(
                         headlineContent = { Text(backup.fileName, style = MaterialTheme.typography.titleMedium) },
