@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -48,6 +49,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var authInterval by remember { mutableStateOf(5L) }
     var authExpiresIn by remember { mutableStateOf(900L) }
     var message by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
 
     // 设备码出现后自动持续轮询登录状态，无需用户手动点击确认。
@@ -55,20 +57,20 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         val code = deviceCode ?: return@LaunchedEffect
         val deadline = System.currentTimeMillis() + authExpiresIn * 1000
         while (System.currentTimeMillis() < deadline) {
-            // pollLogin 内部已按 GitHub 要求等待 interval 秒。
             val result = runCatching { repository.pollLogin(code, authInterval) }.getOrNull() ?: continue
             when (result.state) {
                 ZKitRepository.AuthState.AUTHORIZED -> {
-                    // pollLogin 已保存 token 并尝试拉取用户；这里再取一次，失败则回退到本地账户。
                     user = runCatching { repository.fetchUser() }.getOrNull() ?: repository.currentUser()
                     deviceCode = null
                     message = "登录成功"
+                    isError = false
                     return@LaunchedEffect
                 }
                 ZKitRepository.AuthState.EXPIRED,
                 ZKitRepository.AuthState.DENIED,
                 ZKitRepository.AuthState.FAILED -> {
                     message = "授权失败：${result.state}"
+                    isError = true
                     deviceCode = null
                     return@LaunchedEffect
                 }
@@ -76,95 +78,131 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             }
         }
         message = "授权超时，请重试"
+        isError = true
         deviceCode = null
     }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Top,
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
     ) {
         Text("GitHub 账户", style = MaterialTheme.typography.headlineMedium)
-        Spacer(Modifier.height(24.dp))
+        SectionCaption("登录后可将设置与数据备份到你的私有仓库")
 
         user?.let { current ->
-            Card {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            SurfaceCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     if (current.avatarUrl.isNotBlank()) {
                         Image(
                             painter = rememberAsyncImagePainter(current.avatarUrl),
                             contentDescription = "头像",
-                            modifier = Modifier.size(72.dp).clip(CircleShape),
+                            modifier = Modifier.size(88.dp).clip(CircleShape),
                         )
+                        Spacer(Modifier.height(MdSpacing.sm))
                     }
-                    Spacer(Modifier.height(8.dp))
                     Text(current.name ?: current.login, style = MaterialTheme.typography.titleLarge)
-                    Text("@${current.login}", style = MaterialTheme.typography.bodyMedium)
+                    Text("@${current.login}", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(MdSpacing.xs))
+                    InfoRow(label = "登录状态", value = "已授权")
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = {
-                repository.logout()
-                user = null
-                message = "已退出登录"
-            }) { Text("退出登录") }
+            OutlinedButton(
+                onClick = {
+                    repository.logout()
+                    user = null
+                    message = "已退出登录"
+                    isError = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("退出登录") }
         } ?: run {
-            Button(onClick = {
-                scope.launch {
-                    message = "正在请求设备码…"
-                    runCatching { repository.startLogin() }
-                        .onSuccess { auth ->
-                            deviceCode = auth.deviceCode
-                            userCode = auth.userCode
-                            verificationUri = auth.uri
-                            authInterval = auth.interval
-                            authExpiresIn = auth.expiresIn
+            SurfaceCard {
+                Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md)) {
+                    Text("连接 GitHub", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(MdSpacing.xs))
+                    SectionCaption("使用设备码授权，组件将自动创建名为 zkit-backup-<用户名> 的私有仓库")
+                    Spacer(Modifier.height(MdSpacing.sm))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                message = "正在请求设备码…"
+                                isError = false
+                                runCatching { repository.startLogin() }
+                                    .onSuccess { auth ->
+                                        deviceCode = auth.deviceCode
+                                        userCode = auth.userCode
+                                        verificationUri = auth.uri
+                                        authInterval = auth.interval
+                                        authExpiresIn = auth.expiresIn
 
-                            // 自动复制设备码；被拒绝/失败则仅打开浏览器，不阻断流程。
-                            val copied = runCatching {
-                                clipboard.setText(AnnotatedString(auth.userCode))
-                                true
-                            }.getOrDefault(false)
-                            message = if (copied)
-                                "设备码已复制，请在浏览器粘贴并授权"
-                            else
-                                "请在浏览器输入设备码完成授权"
-                            Installer.openBrowser(context, auth.uri)
-                        }
-                        .onFailure { message = it.message ?: "登录失败" }
+                                        val copied = runCatching {
+                                            clipboard.setText(AnnotatedString(auth.userCode))
+                                            true
+                                        }.getOrDefault(false)
+                                        message = if (copied)
+                                            "设备码已复制，请在浏览器粘贴并授权"
+                                        else
+                                            "请在浏览器输入设备码完成授权"
+                                        Installer.openBrowser(context, auth.uri)
+                                    }
+                                    .onFailure {
+                                        message = it.message ?: "登录失败"
+                                        isError = true
+                                    }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = deviceCode == null,
+                    ) { Text("使用 GitHub 登录") }
+
+                    var showAdvanced by remember { mutableStateOf(false) }
+                    TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                        Text(if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）")
+                    }
+                    if (showAdvanced) {
+                        OutlinedTextField(
+                            value = clientIdOverride,
+                            onValueChange = { clientIdOverride = it },
+                            label = { Text("留空即使用内置 ZKit Client ID") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                        Spacer(Modifier.height(MdSpacing.xs))
+                        OutlinedButton(
+                            onClick = {
+                                repository.setClientId(clientIdOverride)
+                                message = if (clientIdOverride.isBlank())
+                                    "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
+                                isError = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("保存") }
+                    }
                 }
-            }) { Text("使用 GitHub 登录") }
-
-            Spacer(Modifier.height(16.dp))
-            var showAdvanced by remember { mutableStateOf(false) }
-            TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                Text(if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）")
-            }
-            if (showAdvanced) {
-                OutlinedTextField(
-                    value = clientIdOverride,
-                    onValueChange = { clientIdOverride = it },
-                    label = { Text("留空即使用内置 ZKit Client ID") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                )
-                Button(onClick = {
-                    repository.setClientId(clientIdOverride)
-                    message = if (clientIdOverride.isBlank())
-                        "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
-                }) { Text("保存") }
             }
         }
 
         deviceCode?.let {
-            Spacer(Modifier.height(24.dp))
-            Card {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("设备码", style = MaterialTheme.typography.labelLarge)
-                    Text(userCode, style = MaterialTheme.typography.displaySmall)
-                    Spacer(Modifier.height(8.dp))
+            SurfaceCard {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("设备码", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(MdSpacing.xs))
+                    Text(userCode, style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(MdSpacing.sm))
                     Text("已自动复制，正在等待授权…", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(MdSpacing.sm))
                     OutlinedButton(onClick = { Installer.openBrowser(context, verificationUri) }) {
                         Text("重新打开验证页")
                     }
@@ -172,9 +210,6 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             }
         }
 
-        if (message.isNotBlank()) {
-            Spacer(Modifier.height(16.dp))
-            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        StatusText(text = message, isError = isError)
     }
 }
