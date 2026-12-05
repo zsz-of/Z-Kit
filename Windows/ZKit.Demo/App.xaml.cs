@@ -14,6 +14,12 @@ public partial class App : Application
 
     public static Window? CurrentWindow { get; private set; }
 
+    /// <summary>供页面请求导航到指定标签（如赞助页）。</summary>
+    public static void NavigateTo(string tag)
+    {
+        if (CurrentWindow is MainWindow main) main.SelectMenuItem(tag);
+    }
+
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         _window = new MainWindow();
