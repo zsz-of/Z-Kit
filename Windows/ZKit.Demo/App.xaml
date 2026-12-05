@@ -9,6 +9,65 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Fluent 间距：8dp 基数，语义命名 -->
+            <x:Double x:Key="ZKitSpaceXs">4</x:Double>
+            <x:Double x:Key="ZKitSpaceSm">8</x:Double>
+            <x:Double x:Key="ZKitSpaceMd">16</x:Double>
+            <x:Double x:Key="ZKitSpaceLg">24</x:Double>
+            <x:Double x:Key="ZKitSpaceXl">32</x:Double>
+            <Thickness x:Key="ZKitPagePadding">40,32,40,32</Thickness>
+            <Thickness x:Key="ZKitCardPadding">20</Thickness>
+            <CornerRadius x:Key="ZKitCardRadius">8</CornerRadius>
+
+            <!-- 页面标题 -->
+            <Style x:Key="ZKitPageTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="28" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <!-- 页面副标题 -->
+            <Style x:Key="ZKitPageSubtitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <!-- 卡片标题 -->
+            <Style x:Key="ZKitCardTitle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <!-- 正文 -->
+            <Style x:Key="ZKitBody" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <!-- 次要说明 -->
+            <Style x:Key="ZKitCaption" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+
+            <!-- Fluent 卡片：tonal 背景 + 描边 + 圆角 -->
+            <Style x:Key="ZKitCard" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource ZKitCardRadius}" />
+                <Setter Property="Padding" Value="{StaticResource ZKitCardPadding}" />
+            </Style>
+
+            <!-- 主操作按钮：强调色填充 -->
+            <Style x:Key="ZKitAccentButton" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                <Setter Property="MinWidth" Value="120" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

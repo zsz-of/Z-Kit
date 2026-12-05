@@ -1,5 +1,10 @@
 package com.zsz.zkit.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -52,7 +58,6 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var isError by remember { mutableStateOf(false) }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
 
-    // 设备码出现后自动持续轮询登录状态，无需用户手动点击确认。
     LaunchedEffect(deviceCode) {
         val code = deviceCode ?: return@LaunchedEffect
         val deadline = System.currentTimeMillis() + authExpiresIn * 1000
@@ -83,46 +88,58 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
         verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
     ) {
         Text("GitHub 账户", style = MaterialTheme.typography.headlineMedium)
         SectionCaption("登录后可将设置与数据备份到你的私有仓库")
 
-        user?.let { current ->
-            SurfaceCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (current.avatarUrl.isNotBlank()) {
-                        Image(
-                            painter = rememberAsyncImagePainter(current.avatarUrl),
-                            contentDescription = "头像",
-                            modifier = Modifier.size(88.dp).clip(CircleShape),
-                        )
+        // 已登录 / 未登录切换：淡入 + 纵向展开动画
+        AnimatedVisibility(
+            visible = user != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            user?.let { current ->
+                SurfaceCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (current.avatarUrl.isNotBlank()) {
+                            Image(
+                                painter = rememberAsyncImagePainter(current.avatarUrl),
+                                contentDescription = "GitHub 头像",
+                                modifier = Modifier.size(88.dp).clip(CircleShape),
+                            )
+                            Spacer(Modifier.height(MdSpacing.sm))
+                        }
+                        Text(current.name ?: current.login, style = MaterialTheme.typography.titleLarge)
+                        Text("@${current.login}", style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(MdSpacing.xs))
+                        InfoRow(label = "登录状态", value = "已授权")
                         Spacer(Modifier.height(MdSpacing.sm))
+                        OutlinedButton(
+                            onClick = {
+                                repository.logout()
+                                user = null
+                                message = "已退出登录"
+                                isError = false
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) { Text("退出登录") }
                     }
-                    Text(current.name ?: current.login, style = MaterialTheme.typography.titleLarge)
-                    Text("@${current.login}", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(MdSpacing.xs))
-                    InfoRow(label = "登录状态", value = "已授权")
                 }
             }
-            OutlinedButton(
-                onClick = {
-                    repository.logout()
-                    user = null
-                    message = "已退出登录"
-                    isError = false
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("退出登录") }
-        } ?: run {
+        }
+
+        AnimatedVisibility(
+            visible = user == null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
             SurfaceCard {
                 Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md)) {
                     Text("连接 GitHub", style = MaterialTheme.typography.titleMedium)
@@ -141,70 +158,75 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                         verificationUri = auth.uri
                                         authInterval = auth.interval
                                         authExpiresIn = auth.expiresIn
-
                                         val copied = runCatching {
                                             clipboard.setText(AnnotatedString(auth.userCode))
                                             true
                                         }.getOrDefault(false)
-                                        message = if (copied)
-                                            "设备码已复制，请在浏览器粘贴并授权"
-                                        else
-                                            "请在浏览器输入设备码完成授权"
+                                        message = if (copied) "设备码已复制，请在浏览器粘贴并授权"
+                                                  else "请在浏览器输入设备码完成授权"
                                         Installer.openBrowser(context, auth.uri)
                                     }
-                                    .onFailure {
-                                        message = it.message ?: "登录失败"
-                                        isError = true
-                                    }
+                                    .onFailure { message = it.message ?: "登录失败"; isError = true }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         enabled = deviceCode == null,
                     ) { Text("使用 GitHub 登录") }
 
                     var showAdvanced by remember { mutableStateOf(false) }
-                    TextButton(onClick = { showAdvanced = !showAdvanced }) {
+                    TextButton(onClick = { showAdvanced = !showAdvanced },
+                        modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）")
                     }
-                    if (showAdvanced) {
-                        OutlinedTextField(
-                            value = clientIdOverride,
-                            onValueChange = { clientIdOverride = it },
-                            label = { Text("留空即使用内置 ZKit Client ID") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                        )
-                        Spacer(Modifier.height(MdSpacing.xs))
-                        OutlinedButton(
-                            onClick = {
-                                repository.setClientId(clientIdOverride)
-                                message = if (clientIdOverride.isBlank())
-                                    "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
-                                isError = false
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("保存") }
+                    AnimatedVisibility(visible = showAdvanced,
+                        enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                        Column {
+                            OutlinedTextField(
+                                value = clientIdOverride,
+                                onValueChange = { clientIdOverride = it },
+                                label = { Text("留空即使用内置 ZKit Client ID") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                            )
+                            Spacer(Modifier.height(MdSpacing.xs))
+                            OutlinedButton(
+                                onClick = {
+                                    repository.setClientId(clientIdOverride)
+                                    message = if (clientIdOverride.isBlank())
+                                        "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
+                                    isError = false
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            ) { Text("保存") }
+                        }
                     }
                 }
             }
         }
 
-        deviceCode?.let {
-            SurfaceCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("设备码", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(MdSpacing.xs))
-                    Text(userCode, style = MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(MdSpacing.sm))
-                    Text("已自动复制，正在等待授权…", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(MdSpacing.sm))
-                    OutlinedButton(onClick = { Installer.openBrowser(context, verificationUri) }) {
-                        Text("重新打开验证页")
+        AnimatedVisibility(
+            visible = deviceCode != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            deviceCode?.let {
+                SurfaceCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("设备码", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(MdSpacing.xs))
+                        Text(userCode, style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.height(MdSpacing.sm))
+                        Text("已自动复制，正在等待授权…", style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(MdSpacing.sm))
+                        OutlinedButton(
+                            onClick = { Installer.openBrowser(context, verificationUri) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text("重新打开验证页") }
                     }
                 }
             }
