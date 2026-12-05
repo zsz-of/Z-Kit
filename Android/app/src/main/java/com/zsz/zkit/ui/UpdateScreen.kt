@@ -1,19 +1,23 @@
 package com.zsz.zkit.ui
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,25 +43,21 @@ fun UpdateScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var busy by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
         verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
     ) {
         Text("应用更新", style = MaterialTheme.typography.headlineMedium)
         SectionCaption("从 GitHub Release 获取匹配当前平台的安装包，校验 SHA-256 后安装")
 
-        if (busy) {
+        AnimatedVisibility(visible = busy, enter = fadeIn(), exit = fadeOut()) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
 
         Button(
             onClick = {
                 scope.launch {
-                    busy = true
-                    message = "正在检查更新…"
-                    isError = false
+                    busy = true; message = "正在检查更新…"; isError = false
                     runCatching { repository.checkUpdate() }
                         .onSuccess { result ->
                             update = result
@@ -67,53 +67,54 @@ fun UpdateScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                     busy = false
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             enabled = !busy,
         ) { Text("检查更新") }
 
-        update?.let { current ->
-            SurfaceCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
-                ) {
-                    Text("版本 ${current.version}", style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text("更新说明", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(current.notes.ifBlank { "暂无更新说明" }, style = MaterialTheme.typography.bodyMedium)
+        AnimatedVisibility(
+            visible = update != null,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+        ) {
+            update?.let { current ->
+                SurfaceCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                    ) {
+                        Text("版本 ${current.version}", style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary)
+                        Text("更新说明", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(current.notes.ifBlank { "暂无更新说明" }, style = MaterialTheme.typography.bodyMedium)
 
-                    Spacer(Modifier.height(MdSpacing.xs))
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                downloadAndInstall(context, repository, current, false) { text, error ->
-                                    message = text
-                                    isError = error
-                                }
-                                busy = false
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !busy,
-                    ) { Text("从 GitHub 下载并安装") }
-
-                    if (current.lanzouUrl != null) {
-                        OutlinedButton(
+                        Spacer(Modifier.padding(top = MdSpacing.xs))
+                        Button(
                             onClick = {
                                 scope.launch {
                                     busy = true
-                                    downloadAndInstall(context, repository, current, true) { text, error ->
-                                        message = text
-                                        isError = error
+                                    downloadAndInstall(context, repository, current, false) { text, error ->
+                                        message = text; isError = error
                                     }
                                     busy = false
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             enabled = !busy,
-                        ) { Text("从蓝奏云下载并安装（加速）") }
+                        ) { Text("从 GitHub 下载并安装") }
+
+                        if (current.lanzouUrl != null) {
+                            TonalAction(text = "从蓝奏云下载并安装（加速）", modifier = Modifier.fillMaxWidth(),
+                                enabled = !busy, onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        downloadAndInstall(context, repository, current, true) { text, error ->
+                                            message = text; isError = error
+                                        }
+                                        busy = false
+                                    }
+                                })
+                        }
                     }
                 }
             }

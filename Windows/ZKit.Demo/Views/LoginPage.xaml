@@ -2,5 +2,73 @@
 <Page
     x:Class="ZKit.Demo.Views.LoginPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel Padding="{StaticResource ZKitPagePadding}" Spacing="24">
+
+            <!-- 页头 -->
+            <StackPanel Spacing="8">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <FontIcon Glyph="&#xE77B;" FontSize="24" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Text="GitHub 账户" Style="{StaticResource ZKitPageTitle}" />
+                </StackPanel>
+                <TextBlock Text="登录后可将设置与数据备份到你的私有仓库"
+                           Style="{StaticResource ZKitPageSubtitle}" />
+            </StackPanel>
+
+            <!-- 内联状态 -->
+            <InfoBar x:Name="Status" IsOpen="False" IsClosable="True" Severity="Informational" />
+
+            <!-- 已登录：账户卡片 -->
+            <Border x:Name="UserCard" Style="{StaticResource ZKitCard}" Visibility="Collapsed">
+                <StackPanel Spacing="16" HorizontalAlignment="Center">
+                    <PersonPicture x:Name="Avatar" Width="88" Height="88" />
+                    <StackPanel Spacing="4" HorizontalAlignment="Center">
+                        <TextBlock x:Name="DisplayName" Style="{StaticResource ZKitCardTitle}" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="LoginName" Style="{StaticResource ZKitCaption}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                        <TextBlock Text="已授权" Style="{StaticResource ZKitCaption}" />
+                    </StackPanel>
+                    <Button x:Name="LogoutButton" Content="退出登录" HorizontalAlignment="Center" MinWidth="120" />
+                </StackPanel>
+            </Border>
+
+            <!-- 未登录：登录卡片 -->
+            <Border x:Name="LoginCard" Style="{StaticResource ZKitCard}">
+                <StackPanel Spacing="16">
+                    <TextBlock Text="连接 GitHub" Style="{StaticResource ZKitCardTitle}" />
+                    <TextBlock Text="使用设备码授权，组件将自动创建名为 zkit-backup-&lt;用户名&gt; 的私有仓库"
+                               Style="{StaticResource ZKitCaption}" />
+                    <Button x:Name="LoginButton" Content="使用 GitHub 登录" Style="{StaticResource ZKitAccentButton}" />
+                    <muxc:Expander Header="高级：自定义 OAuth Client ID（可选）">
+                        <StackPanel Spacing="12" Padding="0,12,0,0">
+                            <TextBox x:Name="ClientIdBox" Header="留空即使用内置的 ZKit 官方 Client ID" />
+                            <Button x:Name="SaveClientIdButton" Content="保存" MinWidth="100" />
+                        </StackPanel>
+                    </muxc:Expander>
+                </StackPanel>
+            </Border>
+
+            <!-- 授权中：设备码卡片 -->
+            <Border x:Name="DeviceCard" Style="{StaticResource ZKitCard}" Visibility="Collapsed">
+                <StackPanel Spacing="16" HorizontalAlignment="Center">
+                    <TextBlock Text="设备码" Style="{StaticResource ZKitCaption}" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="UserCode" FontSize="34" FontWeight="Bold"
+                               Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                               HorizontalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                        <muxc:ProgressRing Width="16" Height="16" IsActive="True" />
+                        <TextBlock Text="设备码已自动复制，正在等待授权…"
+                                   Style="{StaticResource ZKitCaption}" />
+                    </StackPanel>
+                    <Button x:Name="OpenBrowserButton" Content="重新打开验证页" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
 </Page>
