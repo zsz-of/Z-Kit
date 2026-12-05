@@ -25,9 +25,7 @@ struct TokenResponse {
     error: Option<String>,
 }
 
-/// ZKit 官方 OAuth App 的 Client ID（公开标识，非密钥）。Client ID 可随源码公开；
-/// Device Flow 不需要 Client Secret，因此不存在密钥泄露风险。
-pub const DEFAULT_CLIENT_ID: &str = "Ov23liRk2fK9gEwUwVwW";
+/// OAuth Client ID 必须由宿主传入，核心不内置任何应用的 Client ID。
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthState {
@@ -60,11 +58,11 @@ pub struct DeviceFlow<'a> {
 impl<'a> DeviceFlow<'a> {
     pub async fn start(client: &'a GitHubClient, client_id: impl Into<String>) -> Result<Self> {
         let client_id = client_id.into();
-        let client_id = if client_id.trim().is_empty() {
-            DEFAULT_CLIENT_ID.to_string()
-        } else {
-            client_id
-        };
+        if client_id.trim().is_empty() {
+            return Err(Error::InvalidInput(
+                "缺少 OAuth Client ID：请由宿主软件配置".into(),
+            ));
+        }
         let response = client
             .http
             .post("https://github.com/login/device/code")
@@ -101,11 +99,11 @@ impl<'a> DeviceFlow<'a> {
         device_code: String,
         interval: u64,
     ) -> Result<Self> {
-        let client_id = if client_id.trim().is_empty() {
-            DEFAULT_CLIENT_ID.to_string()
-        } else {
-            client_id
-        };
+        if client_id.trim().is_empty() {
+            return Err(Error::InvalidInput(
+                "缺少 OAuth Client ID：请由宿主软件配置".into(),
+            ));
+        }
         Ok(Self {
             client,
             device: DeviceCode {
