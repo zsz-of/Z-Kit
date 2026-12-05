@@ -1,6 +1,8 @@
 package com.zsz.zkit.ui
 
+import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -35,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.zsz.zkit.core.ZKitRepository
 import java.io.File
@@ -61,9 +64,10 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var draftNote by remember { mutableStateOf("") }
     var deletingBackup by remember { mutableStateOf<ZKitRepository.Backup?>(null) }
 
+    val context = LocalContext.current
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         selectedUri = uri
-        selectedName = uri?.lastPathSegment ?: ""
+        selectedName = uri?.let { resolveDisplayName(context, it) } ?: ""
     }
 
     fun refresh() {
@@ -114,8 +118,12 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                 val deadline = System.currentTimeMillis() + 120_000
                                 while (System.currentTimeMillis() < deadline && uploadError.isBlank() && !uploadDone) {
                                     delay(300)
-                                    val status = runCatching { repository.queryUploadStatus() }.getOrNull()
-                                    if (status == null) { uploadError = "查询上传状态失败"; break }
+                                    val status = try {
+                                        repository.queryUploadStatus()
+                                    } catch (e: Exception) {
+                                        uploadError = "查询上传状态失败：${e.message ?: e::class.simpleName}"
+                                        break
+                                    }
                                     uploadPercent = status.percent; uploadStage = status.stage
                                     if (status.error.isNotBlank()) { uploadError = status.error; break }
                                     if (status.done) { uploadDone = true; break }
@@ -248,4 +256,19 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             dismissButton = { TextButton(onClick = { deletingBackup = null }) { Text("取消") } },
         )
     }
+}
+
+/**
+ * 从 content:// URI 读取真实的显示文件名。
+ * 不能直接用 Uri.lastPathSegment：文档选择器返回的通常是文档 ID（如 document:1000096843），
+ * 没有 .zip/.json 扩展名，核心会拒绝上传。
+ */
+private fun resolveDisplayName(context: Context, uri: Uri): String {
+    val column = OpenableColumns.DISPLAY_NAME
+    val queried = context.contentResolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(column)
+        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+    }
+    if (!queried.isNullOrBlank()) return queried.substringAfterLast('/').substringAfterLast('\\')
+    return uri.lastPathSegment?.substringAfterLast(':').orEmpty()
 }
