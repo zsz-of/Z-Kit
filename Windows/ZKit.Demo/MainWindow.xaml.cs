@@ -171,7 +171,7 @@ public sealed partial class MainWindow : Window
         var pageType = tag switch
         {
             "backup" => typeof(BackupPage),
-            "update" => typeof(UpdatePage),
+            "about" => typeof(AboutPage),
             "sponsor" => typeof(SponsorPage),
             _ => typeof(LoginPage),
         };
