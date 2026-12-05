@@ -23,10 +23,18 @@ object ZKitBridge {
             parse(raw)
         }
 
+    /** 状态查询专用：不把 error 字段当异常。
+     *  backup_upload_status 的 error 表示后台上传任务的失败原因，必须由 UI 作为状态展示，
+     *  若走 parse() 会被当成查询异常抛出，真实原因被掩盖成“查询上传状态失败”。 */
+    suspend fun callRaw(operation: String, payload: JSONObject = JSONObject()): JSONObject =
+        withContext(Dispatchers.IO) {
+            JSONObject(nativeCall(operation, payload.toString()))
+        }
+
     fun callBlocking(operation: String, payload: JSONObject = JSONObject()): JSONObject =
         parse(nativeCall(operation, payload.toString()))
 
-    /** 状态查询等接口恒定返回 error 字段（正常时为空串），仅非空时视为异常。 */
+    /** 普通接口：error 非空即视为调用失败。 */
     private fun parse(raw: String): JSONObject {
         val result = JSONObject(raw)
         val message = result.optString("error")
