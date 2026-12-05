@@ -31,7 +31,7 @@
             <StackPanel Spacing="16">
                 <TextBlock Text="新建备份" Style="{StaticResource ZKitCardTitle}" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                    <Button x:Name="PickButton" Content="选择 .zip 或 .json 文件" MinHeight="36" />
+                    <Button x:Name="PickButton" Content="选择 .zip 或 .json 文件" Style="{StaticResource ZKitButton}" />
                     <TextBlock x:Name="SelectedFile" Text="未选择文件" Style="{StaticResource ZKitCaption}"
                                VerticalAlignment="Center" TextWrapping="Wrap" />
                 </StackPanel>
@@ -39,7 +39,7 @@
                          PlaceholderText="为本次备份写个备注，方便日后识别" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
                     <Button x:Name="UploadButton" Content="上传备份" Style="{StaticResource ZKitAccentButton}" />
-                    <Button x:Name="RefreshButton" Content="刷新列表" MinHeight="36" />
+                    <Button x:Name="RefreshButton" Content="刷新列表" Style="{StaticResource ZKitButton}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -62,9 +62,9 @@
                             <TextBlock Text="{x:Bind Meta}" Style="{StaticResource ZKitCaption}" />
                             <TextBlock Text="{x:Bind NoteText}" Style="{StaticResource ZKitCaption}" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="改备注" Tag="{x:Bind Id}" Click="OnNoteClick" MinHeight="32" />
-                                <Button Content="恢复" Tag="{x:Bind Id}" Click="OnRestoreClick" MinHeight="32" />
-                                <Button Content="删除" Tag="{x:Bind Id}" Click="OnDeleteClick" MinHeight="32" />
+                                <Button Content="改备注" Tag="{x:Bind Id}" Click="OnNoteClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
+                                <Button Content="恢复" Tag="{x:Bind Id}" Click="OnRestoreClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
+                                <Button Content="删除" Tag="{x:Bind Id}" Click="OnDeleteClick" Style="{StaticResource ZKitButton}" MinHeight="32" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

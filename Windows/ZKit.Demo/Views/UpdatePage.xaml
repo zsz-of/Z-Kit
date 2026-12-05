@@ -41,7 +41,7 @@
                         <Button x:Name="GithubButton" Content="从 GitHub 下载并安装"
                                 Style="{StaticResource ZKitAccentButton}" />
                         <Button x:Name="LanzouButton" Content="从蓝奏云下载并安装（加速）"
-                                MinHeight="36" Visibility="Collapsed" />
+                                Style="{StaticResource ZKitButton}" Visibility="Collapsed" />
                     </StackPanel>
                 </StackPanel>
             </Border>
