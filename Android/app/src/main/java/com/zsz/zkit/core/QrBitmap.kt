@@ -28,14 +28,14 @@ object QrBitmap {
         return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
     }
 
-    /** 保存到系统相册（Pictures/ZKit赞助二维码）。 */
+    /** 保存到系统相册（Pictures/Z-Kit赞助二维码）。 */
     fun saveToGallery(context: Context, bitmap: Bitmap, fileName: String): Boolean = runCatching {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "$fileName.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/ZKit赞助二维码")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Z-Kit赞助二维码")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         }
@@ -49,7 +49,7 @@ object QrBitmap {
             @Suppress("DEPRECATION")
             val dir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
-                "ZKit赞助二维码"
+                "Z-Kit赞助二维码"
             ).apply { mkdirs() }
             java.io.FileOutputStream(File(dir, "$fileName.png")).use {
                 bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)

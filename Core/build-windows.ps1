@@ -8,6 +8,6 @@ try {
     Pop-Location
 }
 $source = Join-Path $PSScriptRoot 'target\release\zkit_ffi.dll'
-$destination = Join-Path $PSScriptRoot '..\Windows\ZKit.Demo\zkit_ffi.dll'
+$destination = Join-Path $PSScriptRoot '..\Windows\Z-Kit.Demo\zkit_ffi.dll'
 Copy-Item $source $destination -Force
 Write-Host "已生成 $destination"

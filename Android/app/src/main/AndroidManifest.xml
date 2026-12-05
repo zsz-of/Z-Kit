@@ -7,7 +7,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="ZKit Demo"
+        android:label="Z-Kit Demo"
         android:supportsRtl="true"
         android:theme="@style/Theme.ZKitDemo"
         tools:targetApi="33">
@@ -25,7 +25,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="ZKit Demo"
+            android:label="Z-Kit Demo"
             android:theme="@style/Theme.ZKitDemo">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

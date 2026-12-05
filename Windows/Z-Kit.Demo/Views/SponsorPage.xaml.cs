@@ -134,7 +134,7 @@ public sealed partial class SponsorPage : Page
         var picker = new FileSavePicker
         {
             SuggestedStartLocation = PickerLocationId.PicturesLibrary,
-            SuggestedFileName = $"ZKit_{method.Label}",
+            SuggestedFileName = $"Z-Kit_{method.Label}",
         };
         picker.FileTypeChoices.Add("PNG 图片", new List<string> { ".png" });
         if (App.CurrentWindow is not null)

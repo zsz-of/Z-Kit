@@ -267,7 +267,7 @@ public sealed class ZKitRepository
     {
         get
         {
-            var dir = Path.Combine(Path.GetTempPath(), "ZKit", "downloads");
+            var dir = Path.Combine(Path.GetTempPath(), "Z-Kit", "downloads");
             Directory.CreateDirectory(dir);
             return dir;
         }

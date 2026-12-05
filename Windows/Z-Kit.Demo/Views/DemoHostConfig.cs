@@ -8,7 +8,7 @@ public static class DemoHostConfig
 {
     private static HostConfig Cfg => HostConfig.Current;
 
-    public static string AppName => "ZKit";
+    public static string AppName => "Z-Kit";
     public static string Author => string.IsNullOrWhiteSpace(Cfg.Author) ? "YOUR_NAME" : Cfg.Author;
     public static string Version => "0.1.0";
     public static string GitHubUrl => string.IsNullOrWhiteSpace(Cfg.GitHubUrl)

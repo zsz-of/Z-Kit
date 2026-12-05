@@ -19,7 +19,7 @@ public static class SponsorState
 
     private static readonly string Path = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "ZKit", "sponsor.json");
+        "Z-Kit", "sponsor.json");
 
     private static Data _cache = Load();
 

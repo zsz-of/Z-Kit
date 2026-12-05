@@ -1,4 +1,4 @@
-# ZKit
+# Z-Kit
 
 > 跨平台组件库：GitHub 账户登录、私有仓库数据/设置备份，以及双平台应用内更新。
 
@@ -28,11 +28,11 @@ This program is free software: you can redistribute it and/or modify it under th
 
 ## 下载安装
 
-本项目是组件库与示例源码，不直接提供安装包。请在 [Releases](https://github.com/zsz-of/ZKit/releases) 获取版本说明，或按“运行方式”从源码构建 Demo。
+本项目是组件库与示例源码，不直接提供安装包。请在 [Releases](https://github.com/zsz-of/Z-Kit/releases) 获取版本说明，或按“运行方式”从源码构建 Demo。
 
 ## 项目简介
 
-ZKit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核心，平台层只负责界面、凭据安全存储与安装动作。
+Z-Kit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核心，平台层只负责界面、凭据安全存储与安装动作。
 
 - **Core**：Rust 工作区，包含领域模型、GitHub 客户端、备份管理、更新检查与蓝奏云解析。
 - **Windows**：WinUI 3 Demo，通过 C ABI 调用核心，使用 DPAPI 保管令牌。
@@ -64,14 +64,14 @@ Core/
 │   ├── zkit-github/    # OAuth、备份、更新
 │   ├── zkit-lanzou/    # 蓝奏云直链解析
 │   └── zkit-ffi/       # 跨平台 C ABI
-Windows/ZKit.Demo/      # WinUI 3 示例
+Windows/Z-Kit.Demo/      # WinUI 3 示例
 Android/                # Material 3 示例
 ```
 
 从源码恢复开发环境：
 
 1. 安装 Rust 1.88+，执行 `cargo fetch --manifest-path Core/Cargo.toml`。
-2. Windows：安装 .NET 10 与 Windows SDK，用 `dotnet build` 构建 `Windows/ZKit.Demo`。
+2. Windows：安装 .NET 10 与 Windows SDK，用 `dotnet build` 构建 `Windows/Z-Kit.Demo`。
 3. Android：安装 JDK 21 与 Android SDK 37，用 `./gradlew` 构建 `Android`。
 
 ## 运行方式

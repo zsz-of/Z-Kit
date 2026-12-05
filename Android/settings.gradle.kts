@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "ZKitDemo"
+rootProject.name = "Z-KitDemo"
 include(":app")

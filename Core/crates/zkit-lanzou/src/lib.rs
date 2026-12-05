@@ -9,7 +9,7 @@ use zkit_core::{Error, Result};
 const HOSTS: [&str; 6] = [
     "lanzout", "lanzouw", "lanzoui", "lanzoux", "lanzouv", "lanzoul",
 ];
-const USER_AGENT: &str = concat!("ZKit/", env!("CARGO_PKG_VERSION"));
+const USER_AGENT: &str = concat!("Z-Kit/", env!("CARGO_PKG_VERSION"));
 
 pub fn resolve(share_url: &str, password: Option<&str>) -> Result<(String, Option<String>)> {
     let runtime = tokio::runtime::Handle::try_current()
