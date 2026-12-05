@@ -229,7 +229,7 @@ private fun SaveCheckMark() {
 /** 宿主 Demo 配置示例：链接由软件传入，组件本身不硬编码。 */
 fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
     methods = listOf(
-        SponsorMethod(label = "微信", link = wechatLink, hint = "微信扫一扫，或长按识别二维码"),
+        SponsorMethod(label = "微信", link = wechatLink, hint = "微信扫一扫"),
         SponsorMethod(
             label = "支付宝",
             link = alipayLink,
@@ -244,3 +244,4 @@ fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
         "4. 本软件按「现状」提供，不提供任何明示或默示担保。\n\n" +
         "继续即表示你已理解并同意以上内容。",
 )
+
