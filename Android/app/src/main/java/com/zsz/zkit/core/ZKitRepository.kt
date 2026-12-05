@@ -16,8 +16,6 @@ class ZKitRepository(private val context: Context) {
 
     companion object {
         const val APP_ID = "zkit-demo"
-        const val UPDATE_OWNER = "zsz-of"
-        const val UPDATE_REPO = "ZKit"
         /** 内置官方 Client ID（公开标识，非密钥），用户无需输入即可登录。 */
         const val DEFAULT_CLIENT_ID = "Ov23liRk2fK9gEwUwVwW"
     }
@@ -44,6 +42,7 @@ class ZKitRepository(private val context: Context) {
         val lanzouUrl: String?,
         val lanzouPassword: String?,
         val assetDigest: String?,
+        val installerKind: String = "apk",
     )
 
     data class Downloaded(val path: String, val sha256: String, val silentArgs: List<String>, val restartExecutable: String?)
@@ -190,12 +189,16 @@ class ZKitRepository(private val context: Context) {
         )
     }
 
-    suspend fun checkUpdate(platform: String = "android-arm64"): Update? {
+    suspend fun checkUpdate(
+        source: UpdateSource,
+        platform: String = "android-arm64",
+        currentVersion: String = "0.1.0",
+    ): Update? {
         val payload = JSONObject()
-            .put("owner", UPDATE_OWNER)
-            .put("repo", UPDATE_REPO)
+            .put("owner", source.owner)
+            .put("repo", source.repo)
             .put("platform", platform)
-            .put("version", "0.1.0")
+            .put("version", currentVersion)
         val result = ZKitBridge.call("update_check", payload)
         if (result.length() == 0 || result.optString("version").isBlank()) return null
         return Update(
@@ -206,10 +209,16 @@ class ZKitRepository(private val context: Context) {
             result.optString("lanzou_url").takeIf { it.isNotBlank() },
             result.optString("lanzou_password").takeIf { it.isNotBlank() },
             result.optJSONObject("asset")?.optString("digest").takeIf { !it.isNullOrBlank() },
+            result.optString("installer_kind").ifBlank { "apk" },
         )
     }
 
-    suspend fun downloadUpdate(update: Update, destination: File, preferLanzou: Boolean = false): Downloaded {
+    suspend fun downloadUpdate(
+        update: Update,
+        source: UpdateSource,
+        destination: File,
+        preferLanzou: Boolean = false,
+    ): Downloaded {
         val updateJson = JSONObject()
             .put("version", update.version)
             .put("notes", update.notes)
@@ -222,8 +231,8 @@ class ZKitRepository(private val context: Context) {
         val result = ZKitBridge.call(
             "update_download",
             JSONObject()
-                .put("owner", UPDATE_OWNER)
-                .put("repo", UPDATE_REPO)
+                .put("owner", source.owner)
+                .put("repo", source.repo)
                 .put("platform", "android-arm64")
                 .put("destination", destination.absolutePath)
                 .put("prefer_lanzou", preferLanzou)
