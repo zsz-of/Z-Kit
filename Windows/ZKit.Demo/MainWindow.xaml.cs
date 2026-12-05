@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using System.Runtime.InteropServices;
 using Windows.Graphics;
 using WinRT.Interop;
+using ZKit.Demo.Core;
 using ZKit.Demo.Views;
 
 namespace ZKit.Demo;
@@ -67,6 +68,10 @@ public sealed partial class MainWindow : Window
 
         // 控件树尚未完成时设置 SelectedItem 会触发原生层导航崩溃，推迟到窗口激活之后。
         Activated += MainWindow_Activated;
+
+        // 赞助提醒：宿主配置间隔，冷启动计数，达到间隔时弹窗询问。
+        SponsorState.Configure(SponsorHostConfig.RemindEveryNLaunches);
+        SponsorState.OnLaunch();
     }
 
     /// <summary>按 Fluent 窗口尺寸规则设置初始大小，并换算物理像素以适配 DPI。</summary>
@@ -109,6 +114,27 @@ public sealed partial class MainWindow : Window
     {
         Activated -= MainWindow_Activated;
         NavView.SelectedItem = NavView.MenuItems[0];
+
+        // 启动提醒延迟到 UI 空闲后展示，异常统一捕获，避免 stowed exception 杀进程。
+        if (SponsorState.ConsumePending())
+            DispatcherQueue.TryEnqueue(() => _ = SafeShowSponsorReminderAsync());
+    }
+
+    private async Task SafeShowSponsorReminderAsync()
+    {
+        try
+        {
+            // 等窗口激活与首帧布局完成后再弹，避免在 Activated 回调里触发 XAML 焦点重入。
+            await Task.Delay(700);
+            var root = RootGrid.XamlRoot;
+            if (root is null) return;
+            var go = await SponsorReminder.ShowAsync(root);
+            if (go) SelectMenuItem("sponsor");
+        }
+        catch (Exception)
+        {
+            // 提醒失败不影响主流程。
+        }
     }
 
     private void NavView_DisplayModeChanged(NavigationView sender,
@@ -117,6 +143,15 @@ public sealed partial class MainWindow : Window
         // Top 模式没有可切换的左侧窗格，自动隐藏窗格开关。
         AppTitleBar.IsPaneToggleButtonVisible =
             sender.PaneDisplayMode != NavigationViewPaneDisplayMode.Top;
+    }
+
+    /// <summary>供 App/页面按标签选择导航项。</summary>
+    public void SelectMenuItem(string tag)
+    {
+        var item = NavView.MenuItems
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(i => i.Tag?.ToString() == tag);
+        if (item is not null) NavView.SelectedItem = item;
     }
 
     private void AppTitleBar_BackRequested(TitleBar sender, object args)
@@ -137,6 +172,7 @@ public sealed partial class MainWindow : Window
         {
             "backup" => typeof(BackupPage),
             "update" => typeof(UpdatePage),
+            "sponsor" => typeof(SponsorPage),
             _ => typeof(LoginPage),
         };
         if (ContentFrame.CurrentSourcePageType == pageType) return;
