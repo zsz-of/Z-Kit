@@ -24,14 +24,18 @@ class HostConfig private constructor(
         private fun load(context: Context): HostConfig = try {
             val text = context.assets.open("host-config.json").bufferedReader().use { it.readText() }
             val json = JSONObject(text)
+            // 宿主配置与桌面端共用同一套 PascalCase 键名（ClientId/Author/...），
+            // 同时兼容 camelCase 以便二次开发者按 Kotlin 习惯填写。
+            fun pick(pascal: String, camel: String, fallback: String = "") =
+                json.optString(pascal, json.optString(camel, fallback))
             HostConfig(
-                json.optString("clientId", ""),
-                json.optString("updateOwner", ""),
-                json.optString("updateRepo", ""),
-                json.optString("author", "YOUR_NAME"),
-                json.optString("githubUrl", "https://github.com/YOUR_OWNER/YOUR_REPO"),
-                json.optString("wechatLink", ""),
-                json.optString("alipayLink", ""),
+                pick("ClientId", "clientId"),
+                pick("UpdateOwner", "updateOwner"),
+                pick("UpdateRepo", "updateRepo"),
+                pick("Author", "author", "YOUR_NAME"),
+                pick("GitHubUrl", "githubUrl", "https://github.com/YOUR_OWNER/YOUR_REPO"),
+                pick("WechatLink", "wechatLink"),
+                pick("AlipayLink", "alipayLink"),
             )
         } catch (_: Exception) {
             HostConfig("", "", "", "YOUR_NAME", "https://github.com/YOUR_OWNER/YOUR_REPO", "", "")
