@@ -6,6 +6,26 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
         <StackPanel Padding="{StaticResource ZKitPagePadding}" Spacing="24">
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup>
+                    <VisualState>
+                        <VisualState.StateTriggers>
+                            <AdaptiveTrigger MinWindowWidth="0" />
+                        </VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Target="DownloadRow.Orientation" Value="Vertical" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState>
+                        <VisualState.StateTriggers>
+                            <AdaptiveTrigger MinWindowWidth="1008" />
+                        </VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Target="DownloadRow.Orientation" Value="Horizontal" />
+                        </VisualState.Setters>
+                    </VisualState>
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
 
             <!-- 页头 -->
             <StackPanel Spacing="8">
@@ -37,7 +57,7 @@
                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                     <TextBlock Text="更新说明" Style="{StaticResource ZKitCaption}" />
                     <TextBlock x:Name="NotesText" Style="{StaticResource ZKitBody}" />
-                    <StackPanel Orientation="Horizontal" Spacing="12">
+                    <StackPanel x:Name="DownloadRow" Orientation="Horizontal" Spacing="12">
                         <Button x:Name="GithubButton" Content="从 GitHub 下载并安装"
                                 Style="{StaticResource ZKitAccentButton}" />
                         <Button x:Name="LanzouButton" Content="从蓝奏云下载并安装（加速）"
