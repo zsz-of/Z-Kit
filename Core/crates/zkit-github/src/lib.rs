@@ -4,9 +4,13 @@ pub mod update;
 
 use reqwest::{Client, header};
 use serde::de::DeserializeOwned;
+use std::time::Duration;
 use zkit_core::{Error, Result};
 
 pub const USER_AGENT: &str = concat!("ZKit/", env!("CARGO_PKG_VERSION"));
+/// 网络请求超时。国内直连 GitHub 可能很慢，但必须有上限，否则界面会一直无响应。
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Clone)]
 pub struct GitHubClient {
@@ -21,7 +25,11 @@ impl GitHubClient {
 
     pub fn with_api(api: impl Into<String>) -> Result<Self> {
         Ok(Self {
-            http: Client::builder().user_agent(USER_AGENT).build()?,
+            http: Client::builder()
+                .user_agent(USER_AGENT)
+                .timeout(REQUEST_TIMEOUT)
+                .connect_timeout(CONNECT_TIMEOUT)
+                .build()?,
             api: api.into().trim_end_matches('/').to_string(),
         })
     }

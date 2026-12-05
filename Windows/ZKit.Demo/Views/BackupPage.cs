@@ -13,6 +13,7 @@ public sealed partial class BackupPage : Page
     private readonly StackPanel _list = new();
     private readonly TextBox _note = new() { PlaceholderText = "备注（可选）" };
     private readonly TextBlock _message = new();
+    private readonly TextBlock _listCount = new() { Opacity = 0.7 };
     private readonly TextBlock _selected = new() { Text = "未选择文件" };
     private string? _selectedPath;
 
@@ -45,8 +46,10 @@ public sealed partial class BackupPage : Page
         refresh.Click += async (_, _) => await RefreshAsync();
         _root.Children.Add(refresh);
 
-        _root.Children.Add(_list);
+        // 消息必须放在列表之前，否则空列表会把状态文字推到可视区域外。
         _root.Children.Add(_message);
+        _root.Children.Add(_listCount);
+        _root.Children.Add(_list);
 
         _ = RefreshAsync();
     }
@@ -97,8 +100,7 @@ public sealed partial class BackupPage : Page
             {
                 _list.Children.Add(BuildItem(backup));
             }
-            if (backups.Count == 0) _message.Text = "暂无备份";
-            else _message.Text = $"共 {backups.Count} 个备份";
+            _listCount.Text = backups.Count == 0 ? "暂无备份" : $"共 {backups.Count} 个备份";
         }
         catch (Exception ex) { _message.Text = ex.Message; }
     }
