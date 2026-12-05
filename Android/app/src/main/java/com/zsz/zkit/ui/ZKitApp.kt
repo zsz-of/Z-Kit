@@ -49,7 +49,7 @@ fun ZKitApp() {
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text("ZKit", style = MaterialTheme.typography.titleLarge) },
+                    title = { Text("Z-Kit", style = MaterialTheme.typography.titleLarge) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surface,
                         titleContentColor = MaterialTheme.colorScheme.onSurface,

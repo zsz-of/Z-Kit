@@ -194,7 +194,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                             OutlinedTextField(
                                 value = clientIdOverride,
                                 onValueChange = { clientIdOverride = it },
-                                label = { Text("留空即使用内置 ZKit Client ID") },
+                                label = { Text("留空即使用内置 Z-Kit Client ID") },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
                             )
