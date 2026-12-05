@@ -170,8 +170,11 @@ public sealed partial class LoginPage : Page
                 var result = await Task.Run(() => _repository.PollLogin(auth.DeviceCode, auth.Interval), token);
                 if (result.State == ZKitRepository.AuthState.Authorized && result.Token is not null)
                 {
-                    var user = await Task.Run(() => _repository.FetchUser(), token);
-                    _repository.SaveSession(result.Token, user);
+                    // PollLogin 已保存 token；FetchUser 失败时回退到本地账户，不阻断登录。
+                    var user = await Task.Run(
+                        () => { try { return _repository.FetchUser(); } catch { return _repository.CurrentUser(); } },
+                        token);
+                    if (user is not null) _repository.SaveSession(result.Token, user);
                     RunOnUi(() =>
                     {
                         _auth = null;

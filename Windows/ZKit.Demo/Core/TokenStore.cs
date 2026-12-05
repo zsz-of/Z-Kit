@@ -65,6 +65,14 @@ public sealed class TokenStore
     public void Set(string token, string account, string avatar) =>
         Save(new Payload { Token = token, Account = account, Avatar = avatar });
 
+    /// <summary>先保存令牌再获取用户信息，避免 FetchUser 因无令牌失败。</summary>
+    public void SetToken(string token)
+    {
+        var payload = Load();
+        payload.Token = token;
+        Save(payload);
+    }
+
     public void SetAccount(string account, string avatar)
     {
         var payload = Load();

@@ -59,7 +59,8 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             val result = runCatching { repository.pollLogin(code, authInterval) }.getOrNull() ?: continue
             when (result.state) {
                 ZKitRepository.AuthState.AUTHORIZED -> {
-                    user = repository.fetchUser()
+                    // pollLogin 已保存 token 并尝试拉取用户；这里再取一次，失败则回退到本地账户。
+                    user = runCatching { repository.fetchUser() }.getOrNull() ?: repository.currentUser()
                     deviceCode = null
                     message = "登录成功"
                     return@LaunchedEffect
