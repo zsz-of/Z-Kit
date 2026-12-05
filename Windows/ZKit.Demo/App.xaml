@@ -60,10 +60,20 @@
                 <Setter Property="Padding" Value="{StaticResource ZKitCardPadding}" />
             </Style>
 
+            <!-- 按钮圆角：Fluent 控件标准圆角 -->
+            <CornerRadius x:Key="ZKitButtonRadius">6</CornerRadius>
+
+            <!-- 次要按钮 -->
+            <Style x:Key="ZKitButton" TargetType="Button">
+                <Setter Property="CornerRadius" Value="{StaticResource ZKitButtonRadius}" />
+                <Setter Property="MinHeight" Value="36" />
+            </Style>
+
             <!-- 主操作按钮：强调色填充 -->
             <Style x:Key="ZKitAccentButton" TargetType="Button">
                 <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
                 <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                <Setter Property="CornerRadius" Value="{StaticResource ZKitButtonRadius}" />
                 <Setter Property="MinWidth" Value="120" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="HorizontalAlignment" Value="Left" />

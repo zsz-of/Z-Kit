@@ -33,7 +33,7 @@
                         <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <TextBlock Text="已授权" Style="{StaticResource ZKitCaption}" />
                     </StackPanel>
-                    <Button x:Name="LogoutButton" Content="退出登录" HorizontalAlignment="Center" MinWidth="120" />
+                    <Button x:Name="LogoutButton" Content="退出登录" HorizontalAlignment="Center" MinWidth="120" Style="{StaticResource ZKitButton}" />
                 </StackPanel>
             </Border>
 
@@ -47,7 +47,7 @@
                     <muxc:Expander Header="高级：自定义 OAuth Client ID（可选）">
                         <StackPanel Spacing="12" Padding="0,12,0,0">
                             <TextBox x:Name="ClientIdBox" Header="留空即使用内置的 ZKit 官方 Client ID" />
-                            <Button x:Name="SaveClientIdButton" Content="保存" MinWidth="100" />
+                            <Button x:Name="SaveClientIdButton" Content="保存" MinWidth="100" Style="{StaticResource ZKitButton}" />
                         </StackPanel>
                     </muxc:Expander>
                 </StackPanel>
@@ -65,7 +65,7 @@
                         <TextBlock Text="设备码已自动复制，正在等待授权…"
                                    Style="{StaticResource ZKitCaption}" />
                     </StackPanel>
-                    <Button x:Name="OpenBrowserButton" Content="重新打开验证页" HorizontalAlignment="Center" />
+                    <Button x:Name="OpenBrowserButton" Content="重新打开验证页" HorizontalAlignment="Center" Style="{StaticResource ZKitButton}" />
                 </StackPanel>
             </Border>
 
