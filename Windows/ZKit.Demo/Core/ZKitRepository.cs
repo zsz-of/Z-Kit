@@ -69,6 +69,7 @@ public sealed class ZKitRepository
         var token = state == AuthState.Authorized
             ? result["token"]?.GetValue<string>()
             : null;
+        if (!string.IsNullOrWhiteSpace(token)) _store.SetToken(token);
         return new AuthResult(state, token);
     }
 
@@ -82,6 +83,7 @@ public sealed class ZKitRepository
         return user;
     }
 
+    public void SaveToken(string token) => _store.SetToken(token);
     public void SaveSession(string token, User user) => _store.Set(token, user.Login, user.AvatarUrl);
     public void RefreshProfile(User user) => _store.SetAccount(user.Login, user.AvatarUrl);
 
