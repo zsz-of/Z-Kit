@@ -26,6 +26,9 @@ $env:AR_aarch64_linux_android = Join-Path $toolchain 'llvm-ar.exe'
 $env:AR_x86_64_linux_android = Join-Path $toolchain 'llvm-ar.exe'
 $env:PATH = "$toolchain;$env:PATH"
 
+# Android 15+ 16 KB 页面：Rust JNI 库的 LOAD 段按 16384 字节对齐。
+$env:RUSTFLAGS = ($env:RUSTFLAGS + ' -C link-arg=-Wl,-z,max-page-size=16384').Trim()
+
 Write-Host "Using NDK: $ndkVersion"
 Push-Location $PSScriptRoot
 try {

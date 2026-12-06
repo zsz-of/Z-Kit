@@ -13,7 +13,7 @@ import com.zsz.zkit.demo.R
 /** 宿主 Demo 配置：来自 assets/host-config.json（不入库），组件不内置任何账户信息。 */
 object DemoHostConfig {
     const val APP_NAME = "Z-Kit"
-    const val VERSION = "0.1.0"
+    const val VERSION = "0.2.0"
 
     fun host(context: Context): HostConfig = HostConfig.get(context)
     fun updateSource(context: Context): UpdateSource {
