@@ -26,7 +26,7 @@ public sealed class ZKitRepository
     public sealed record Update(
         string Version, string Notes, string ReleaseUrl, string DownloadUrl,
         string? LanzouUrl, string? LanzouPassword, string? Digest, string InstallerKind = "exe",
-        InstallInfo? Install = null);
+        string AssetName = "", InstallInfo? Install = null);
 
     public sealed record Downloaded(string Path, string Sha256, IReadOnlyList<string> SilentArgs, string? RestartExecutable);
 
@@ -182,7 +182,7 @@ public sealed class ZKitRepository
         });
     }
 
-    public Update? CheckUpdate(UpdateSource source, string platform = "windows-x64", string currentVersion = "0.2.1")
+    public Update? CheckUpdate(UpdateSource source, string platform = "windows-x64", string currentVersion = "0.2.3")
     {
         var result = ZKitBridge.Call("update_check", new JsonObject
         {
@@ -202,6 +202,7 @@ public sealed class ZKitRepository
             result["lanzou_password"]?.GetValue<string>(),
             asset?["digest"]?.GetValue<string>(),
             result["installer_kind"]?.GetValue<string>() ?? "exe",
+            asset?["name"]?.GetValue<string>() ?? "",
             ParseInstall(result["install"] as JsonObject));
     }
 
@@ -223,6 +224,7 @@ public sealed class ZKitRepository
             ["release_url"] = update.ReleaseUrl,
             ["asset"] = new JsonObject
             {
+                ["name"] = update.AssetName,
                 ["browser_download_url"] = update.DownloadUrl,
                 ["digest"] = update.Digest,
             },
