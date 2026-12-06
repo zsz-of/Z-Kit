@@ -38,6 +38,7 @@ class ZKitRepository(private val context: Context) {
         val notes: String,
         val releaseUrl: String,
         val downloadUrl: String,
+        val assetName: String = "",
         val lanzouUrl: String?,
         val lanzouPassword: String?,
         val assetDigest: String?,
@@ -191,7 +192,7 @@ class ZKitRepository(private val context: Context) {
     suspend fun checkUpdate(
         source: UpdateSource,
         platform: String = "android-arm64",
-        currentVersion: String = "0.2.1",
+        currentVersion: String = "0.2.3",
     ): Update? {
         val payload = JSONObject()
             .put("owner", source.owner)
@@ -205,6 +206,7 @@ class ZKitRepository(private val context: Context) {
             result.optString("notes"),
             result.optString("release_url"),
             result.optJSONObject("asset")?.optString("browser_download_url").orEmpty(),
+            result.optJSONObject("asset")?.optString("name").orEmpty(),
             result.optString("lanzou_url").takeIf { it.isNotBlank() },
             result.optString("lanzou_password").takeIf { it.isNotBlank() },
             result.optJSONObject("asset")?.optString("digest").takeIf { !it.isNullOrBlank() },
@@ -222,7 +224,10 @@ class ZKitRepository(private val context: Context) {
             .put("version", update.version)
             .put("notes", update.notes)
             .put("release_url", update.releaseUrl)
-            .put("asset", JSONObject().put("browser_download_url", update.downloadUrl).put("digest", update.assetDigest))
+            .put("asset", JSONObject()
+                .put("name", update.assetName)
+                .put("browser_download_url", update.downloadUrl)
+                .put("digest", update.assetDigest))
             .put("install", JSONObject())
         update.lanzouUrl?.let { updateJson.put("lanzou_url", it) }
         update.lanzouPassword?.let { updateJson.put("lanzou_password", it) }
