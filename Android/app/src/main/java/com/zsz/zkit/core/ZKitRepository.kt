@@ -191,7 +191,7 @@ class ZKitRepository(private val context: Context) {
     suspend fun checkUpdate(
         source: UpdateSource,
         platform: String = "android-arm64",
-        currentVersion: String = "0.2.0",
+        currentVersion: String = "0.2.1",
     ): Update? {
         val payload = JSONObject()
             .put("owner", source.owner)
