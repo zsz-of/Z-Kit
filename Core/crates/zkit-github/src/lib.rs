@@ -48,9 +48,13 @@ impl GitHubClient {
         let mut request = self
             .http
             .request(method, format!("{}{path}", self.api))
-            .bearer_auth(token)
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
+        // 公开接口（如 releases/latest）没有 token：不能发空 Bearer，
+        // GitHub 会把 Authorization: Bearer（空）当成无效凭据返回 401。
+        if !token.is_empty() {
+            request = request.bearer_auth(token);
+        }
         if let Some(body) = body {
             request = request.json(&body);
         }
@@ -91,9 +95,11 @@ impl GitHubClient {
         let mut request = self
             .http
             .delete(format!("{}{path}", self.api))
-            .bearer_auth(token)
             .header(header::ACCEPT, "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28");
+        if !token.is_empty() {
+            request = request.bearer_auth(token);
+        }
         if let Some(body) = body {
             request = request.json(&body);
         }
@@ -129,5 +135,45 @@ impl GitHubClient {
             status,
             message: detail,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    /// 公开接口（releases/latest）不能发空的 Bearer，否则 GitHub 返回 401。
+    #[test]
+    fn public_request_does_not_send_authorization_header() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let n = stream.read(&mut buf).unwrap();
+            let request = String::from_utf8_lossy(&buf[..n]).to_string();
+            let body = r#"{"ok":true}"#;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+            request
+        });
+
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let client = GitHubClient::with_api(format!("http://{addr}")).unwrap();
+        let result: serde_json::Value = runtime.block_on(client.get("/test", "")).unwrap();
+        assert_eq!(result["ok"], true);
+
+        let request = server.join().unwrap().to_ascii_lowercase();
+        assert!(
+            !request.contains("authorization"),
+            "公开请求不应携带 Authorization 头：{request}"
+        );
     }
 }
