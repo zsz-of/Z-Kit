@@ -51,6 +51,8 @@ impl Platform {
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Asset {
+    /// 老版本平台层回传的 update JSON 可能不带 name，下载路径不需要它，允许缺省。
+    #[serde(default)]
     pub name: String,
     pub browser_download_url: String,
     #[serde(default)]
@@ -441,6 +443,26 @@ mod tests {
             platform: Platform::WindowsX64,
         };
         checker.parse_release(release, false)
+    }
+
+    #[test]
+    fn update_json_without_asset_name_deserializes() {
+        let value = serde_json::json!({
+            "version": "0.2.2",
+            "notes": "",
+            "release_url": "https://example.test",
+            "asset": {"browser_download_url": "https://example.test/f.exe", "digest": "sha256:abc"},
+            "installer_kind": "exe",
+            "lanzou_url": null,
+            "lanzou_password": null,
+            "install": {}
+        });
+        let update: Update = serde_json::from_value(value).unwrap();
+        assert_eq!(update.asset.name, "");
+        assert_eq!(
+            update.asset.browser_download_url,
+            "https://example.test/f.exe"
+        );
     }
 
     #[test]
