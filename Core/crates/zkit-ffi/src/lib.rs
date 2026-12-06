@@ -283,7 +283,7 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
                         .unwrap_or(false),
                 )
                 .await?;
-            Ok(serde_json::to_string(&update)?)
+            update_response(update)
         }
         "update_download" => {
             let checker = checker(&client, &value)?;
@@ -307,6 +307,15 @@ async fn run(operation: &str, value: serde_json::Value) -> Result<String> {
         }
         _ => Err(zkit_core::Error::InvalidInput("未知操作".into())),
     }
+}
+
+/// 跨层协议始终返回 JSON 对象：无更新时返回 {}，避免 Android JSONObject(null) 崩溃。
+fn update_response(update: Option<zkit_github::update::Update>) -> Result<String> {
+    let body = match update {
+        Some(update) => serde_json::to_value(update)?,
+        None => serde_json::json!({}),
+    };
+    Ok(body.to_string())
 }
 
 fn checker<'a>(client: &'a GitHubClient, value: &serde_json::Value) -> Result<UpdateChecker<'a>> {
@@ -389,6 +398,14 @@ mod tests {
         }
         assert!(operation_needs_token("user"));
         assert!(operation_needs_token("backup_list"));
+    }
+
+    #[test]
+    fn no_update_returns_empty_json_object() {
+        let response = update_response(None).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&response).unwrap();
+        assert!(json.is_object(), "无更新必须返回 JSON 对象，不能返回 null");
+        assert_eq!(json.as_object().unwrap().len(), 0);
     }
 
     #[test]
