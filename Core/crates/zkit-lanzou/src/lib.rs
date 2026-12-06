@@ -174,7 +174,7 @@ async fn follow_redirect(
 ) -> Result<(String, Option<String>)> {
     let mut current = redirect.to_string();
     for _ in 0..4 {
-        let response = client
+        let mut response = client
             .get(&current)
             .header("Referer", referer)
             .send()
@@ -190,8 +190,17 @@ async fn follow_redirect(
                 response.status()
             )));
         }
-        let html = response.text().await?;
-        if let Some(arg) = acw_arg1(&html) {
+        // 只读文件头判断是否为验证页；签名直链 /file/<token> 没有扩展名，
+        // 不能因路径不以 .exe/.apk 结尾就把真实文件误判为验证页。
+        let mut preview = Vec::new();
+        while preview.len() < 1024 {
+            let Some(chunk) = response.chunk().await? else {
+                break;
+            };
+            preview.extend_from_slice(&chunk);
+        }
+        let text = String::from_utf8_lossy(&preview);
+        if let Some(arg) = acw_arg1(&text) {
             client
                 .get(&current)
                 .header("Referer", referer)
@@ -202,7 +211,7 @@ async fn follow_redirect(
             current = final_url;
             continue;
         }
-        if is_download_url(&current) {
+        if is_download_url(&current) || is_signed_download_url(&current) {
             return Ok((current, Some(referer.to_string())));
         }
         return Err(Error::Lanzou("蓝奏云返回验证页, 无法自动获取直链".into()));
@@ -387,6 +396,12 @@ fn is_download_url(url: &str) -> bool {
         .iter()
         .any(|extension| path.to_ascii_lowercase().ends_with(extension))
 }
+fn is_signed_download_url(url: &str) -> bool {
+    Url::parse(url)
+        .map(|url| url.path().starts_with("/file/") && url.query().is_some())
+        .unwrap_or(false)
+}
+
 fn acw_arg1(html: &str) -> Option<String> {
     Regex::new(r#"(?s)var\s+arg1\s*=\s*['"]([^'"]+)['"]"#)
         .ok()?
@@ -425,6 +440,18 @@ fn acw_cookie(arg1: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn signed_file_url_without_extension_is_a_download() {
+        assert!(is_signed_download_url(
+            "https://developer4.lanrar.com/file/?signed-token"
+        ));
+        assert!(!is_signed_download_url(
+            "https://developer4.lanrar.com/file/"
+        ));
+        assert!(!is_signed_download_url("https://example.com/page?token=1"));
+    }
+
     #[test]
     fn aliases_preserve_original_first() {
         let hosts = share_hosts("https://wwapb.lanzout.com/iABC123");
