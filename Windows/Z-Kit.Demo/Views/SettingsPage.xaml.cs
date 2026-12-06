@@ -388,9 +388,11 @@ public sealed partial class SettingsPage : Page
             if (_update is null)
             {
                 UpdateCard.Visibility = Visibility.Collapsed;
+                SetStatus("当前已是最新版本", false);
                 return;
             }
             UpdateCard.Visibility = Visibility.Visible;
+            SetStatus($"发现新版本 {_update.Version}", false);
             UpdateVersion.Text = $"版本 {_update.Version}（{_update.InstallerKind}）";
             UpdateNotes.Text = string.IsNullOrWhiteSpace(_update.Notes) ? "暂无更新说明" : _update.Notes;
             LanzouButton.Visibility = string.IsNullOrWhiteSpace(_update.LanzouUrl)
