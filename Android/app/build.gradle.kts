@@ -13,8 +13,8 @@ android {
         applicationId = "com.zsz.zkit.demo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -24,6 +24,15 @@ android {
         release {
             isMinifyEnabled = false
             isShrinkResources = false
+            // Demo 发行版沿用 debug 签名，确保已安装 Demo 的用户能直接覆盖升级。
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    // Android 15+ 16 KB 页面设备：APK 中 .so 解压存储并按 16 KB 对齐。
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
 

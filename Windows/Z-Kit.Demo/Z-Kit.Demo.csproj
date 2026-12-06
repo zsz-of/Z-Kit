@@ -4,6 +4,8 @@
     <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>ZKit.Demo</RootNamespace>
+    <AssemblyName>Z-Kit</AssemblyName>
+    <Version>0.2.0</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <EnableMsixTooling>true</EnableMsixTooling>
@@ -36,6 +38,13 @@
   <Target Name="CopyZkitFfi" AfterTargets="Build">
     <Copy SourceFiles="$(MSBuildProjectDirectory)\zkit_ffi.dll"
           DestinationFolder="$(TargetDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- publish 使用独立输出目录，必须在发布结束后再复制 FFI，不能只依赖普通 Build 输出。 -->
+  <Target Name="CopyZkitFfiToPublish" AfterTargets="Publish">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\zkit_ffi.dll"
+          DestinationFolder="$(PublishDir)"
           SkipUnchangedFiles="true" />
   </Target>
 </Project>
