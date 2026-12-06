@@ -18,6 +18,7 @@ public sealed partial class SettingsPage : Page
     private LoginDialog? _loginDialog;
     private string? _selectedPath;
     private ContentDialog? _activeDialog;
+    private bool _credentialInvalid;
 
     private readonly ProgressBar _uploadBar = new() { Minimum = 0, Maximum = 100, Width = 320 };
     private readonly TextBlock _uploadStage = new() { TextWrapping = TextWrapping.Wrap };
@@ -27,7 +28,7 @@ public sealed partial class SettingsPage : Page
         InitializeComponent();
         RenderAbout();
         RenderAccount();
-        _ = RunSafeAsync(RefreshAsync);
+        _ = RunSafeAsync(RefreshAsync, silentAuthFailure: true);
 
         AccountActionButton.Click += async (_, _) => await RunSafeAsync(OpenAccountActionAsync);
         PickButton.Click += async (_, _) => await RunSafeAsync(PickFileAsync);
@@ -38,7 +39,7 @@ public sealed partial class SettingsPage : Page
         LanzouButton.Click += async (_, _) => await RunSafeAsync(() => DownloadAndInstallAsync(true));
         GitHubLink.Click += (_, _) => Installer.OpenUrl(_config.GitHubUrl);
 
-        _ = RunSafeAsync(CheckAsync);
+        _ = RunSafeAsync(CheckAsync, silentAuthFailure: true);
     }
 
     /// <summary>从其它页面切回时重新读取凭据，避免导航缓存导致账号状态停留旧值。</summary>
@@ -80,13 +81,15 @@ public sealed partial class SettingsPage : Page
     private void RenderAccount()
     {
         var user = _repository.CurrentUser();
-        if (user is null)
+        if (user is null || _credentialInvalid)
         {
-            AccountName.Text = "未登录";
-            AccountSub.Text = "点击右侧按钮登录 GitHub 账户";
+            AccountName.Text = _credentialInvalid ? "凭据已失效" : "未登录";
+            AccountSub.Text = _credentialInvalid
+                ? "请点击右侧按钮重新登录"
+                : "点击右侧按钮登录 GitHub 账户";
             AccountAvatar.ProfilePicture = null;
             AccountAvatar.Initials = "";
-            AccountActionButton.Content = "登录";
+            AccountActionButton.Content = _credentialInvalid ? "重新登录" : "登录";
             AccountActionButton.Style = Application.Current.Resources["ZKitAccentButton"] as Style;
             AccountActionButton.Resources.Clear();
         }
@@ -116,13 +119,14 @@ public sealed partial class SettingsPage : Page
 
     private async Task OpenAccountActionAsync()
     {
-        if (!_repository.IsLoggedIn)
+        if (_credentialInvalid || !_repository.IsLoggedIn)
         {
             _loginDialog = new LoginDialog();
             _loginDialog.LoggedIn += (_, _) =>
             {
+                _credentialInvalid = false;
                 RenderAccount();
-                _ = RunSafeAsync(RefreshAsync);
+                _ = RunSafeAsync(RefreshAsync, silentAuthFailure: true);
                 _loginDialog = null;
             };
             await _loginDialog.ShowAsync(AccountActionButton.XamlRoot);
@@ -142,19 +146,23 @@ public sealed partial class SettingsPage : Page
         if (result == ContentDialogResult.Primary)
         {
             _repository.Logout();
+            _credentialInvalid = false;
             RenderAccount();
             BackupList.ItemsSource = null;
         }
     }
 
-    private async Task RunSafeAsync(Func<Task> action)
+    private async Task RunSafeAsync(Func<Task> action, bool silentAuthFailure = false)
     {
         try { await action(); }
         catch (ZKitAuthException ex)
         {
-            // 不要在后台刷新/更新检查的偶发 401 时自动清凭据：
-            // 这会在切换页面或重启时把已保存的登录态抹掉。只提示，由用户显式退出。
-            SetStatus($"GitHub 凭据校验失败，请检查网络或重新登录：{ex.Message}", true);
+            // 后台刷新/更新检查的偶发 401 不弹提示（凭据并未真的失效），
+            // 也不清凭据；只有用户主动触发的操作才标记为失效并提示重新登录。
+            if (silentAuthFailure) return;
+            _credentialInvalid = true;
+            Ui(RenderAccount);
+            SetStatus($"GitHub 凭据已失效，请点击「重新登录」：{ex.Message}", true);
         }
         catch (Exception ex)
         {
