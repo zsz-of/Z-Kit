@@ -10,7 +10,7 @@ public static class DemoHostConfig
 
     public static string AppName => "Z-Kit";
     public static string Author => string.IsNullOrWhiteSpace(Cfg.Author) ? "YOUR_NAME" : Cfg.Author;
-    public static string Version => "0.2.0";
+    public static string Version => "0.2.1";
     public static string GitHubUrl => string.IsNullOrWhiteSpace(Cfg.GitHubUrl)
         ? "https://github.com/YOUR_OWNER/YOUR_REPO" : Cfg.GitHubUrl;
 

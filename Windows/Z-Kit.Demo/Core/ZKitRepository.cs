@@ -182,7 +182,7 @@ public sealed class ZKitRepository
         });
     }
 
-    public Update? CheckUpdate(UpdateSource source, string platform = "windows-x64", string currentVersion = "0.2.0")
+    public Update? CheckUpdate(UpdateSource source, string platform = "windows-x64", string currentVersion = "0.2.1")
     {
         var result = ZKitBridge.Call("update_check", new JsonObject
         {
