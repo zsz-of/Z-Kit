@@ -143,13 +143,19 @@ impl<'a> UpdateChecker<'a> {
         current_version: &str,
         allow_prerelease: bool,
     ) -> Result<Option<Update>> {
-        let release: Release = self
+        let release: Release = match self
             .client
             .get(
                 &format!("/repos/{}/{}/releases/latest", self.owner, self.repo),
                 "",
             )
-            .await?;
+            .await
+        {
+            Ok(release) => release,
+            // GitHub 对从未发布 Release 的仓库返回 404；这表示没有可用更新，不是故障。
+            Err(Error::GitHub { status: 404, .. }) => return Ok(None),
+            Err(error) => return Err(error),
+        };
         let update = self.parse_release(release, allow_prerelease)?;
         let current = semver::Version::parse(current_version.trim_start_matches('v'))
             .map_err(|e| Error::InvalidInput(format!("当前版本号无效：{e}")))?;
@@ -377,6 +383,46 @@ pub fn parse_lanzou(body: &str, platform: Platform) -> Option<(String, Option<St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    #[test]
+    fn missing_latest_release_means_no_update() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 4096];
+            let n = stream.read(&mut buf).unwrap();
+            let request = String::from_utf8_lossy(&buf[..n]);
+            assert!(request.starts_with("GET /repos/o/r/releases/latest "));
+            let body = r#"{"message":"Not Found"}"#;
+            write!(
+                stream,
+                "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+        });
+
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let client = GitHubClient::with_api(format!("http://{addr}")).unwrap();
+        let checker = UpdateChecker {
+            client: &client,
+            owner: "o".into(),
+            repo: "r".into(),
+            platform: Platform::AndroidArm64,
+        };
+        assert!(
+            runtime
+                .block_on(checker.latest("0.1.0", false))
+                .unwrap()
+                .is_none()
+        );
+        server.join().unwrap();
+    }
+
     fn release(assets: Vec<Asset>) -> Release {
         Release {
             tag_name: "v1.2.0".into(),
