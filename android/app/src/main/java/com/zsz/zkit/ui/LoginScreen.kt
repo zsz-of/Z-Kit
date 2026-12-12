@@ -85,8 +85,8 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
+        verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
     ) {
         Text("GitHub 账户", style = IosTypography.largeTitle)
         SectionCaption("登录后可将设置与数据备份到你的私有仓库")
@@ -94,20 +94,20 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         AnimatedVisibility(visible = user != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             user?.let { current ->
                 SurfaceCard {
-                    Column(Modifier.fillMaxWidth().padding(MdSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().padding(zkitSpacing().md), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (current.avatarUrl.isNotBlank()) {
                             Image(
                                 painter = rememberAsyncImagePainter(current.avatarUrl),
                                 contentDescription = "GitHub 头像",
-                                modifier = Modifier.size(88.dp).clip(CircleShape),
+                                modifier = Modifier.size(zkitSizes().appIcon).clip(CircleShape),
                             )
-                            Spacer(Modifier.height(MdSpacing.sm))
+                            Spacer(Modifier.height(zkitSpacing().sm))
                         }
                         Text(current.name ?: current.login, style = IosTypography.title1)
                         Text("@${current.login}", style = IosTypography.body, color = LocalGlassColors.current.secondaryContent)
-                        Spacer(Modifier.height(MdSpacing.xs))
+                        Spacer(Modifier.height(zkitSpacing().xs))
                         InfoRow(label = "登录状态", value = "已授权")
-                        Spacer(Modifier.height(MdSpacing.sm))
+                        Spacer(Modifier.height(zkitSpacing().sm))
                         TonalAction(text = "退出登录", modifier = Modifier.fillMaxWidth(), onClick = {
                             repository.logout(); user = null; message = "已退出登录"; isError = false
                         })
@@ -118,11 +118,11 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
         AnimatedVisibility(visible = user == null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             SurfaceCard {
-                Column(Modifier.fillMaxWidth().padding(MdSpacing.md)) {
+                Column(Modifier.fillMaxWidth().padding(zkitSpacing().md)) {
                     Text("连接 GitHub", style = IosTypography.headline)
-                    Spacer(Modifier.height(MdSpacing.xs))
+                    Spacer(Modifier.height(zkitSpacing().xs))
                     SectionCaption("使用设备码授权，组件将自动创建名为 zkit-backup-<用户名> 的私有仓库")
-                    Spacer(Modifier.height(MdSpacing.sm))
+                    Spacer(Modifier.height(zkitSpacing().sm))
                     TonalAction(
                         text = "使用 GitHub 登录",
                         modifier = Modifier.fillMaxWidth(),
@@ -159,7 +159,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                 placeholder = "留空即使用内置 Z-Kit Client ID",
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Spacer(Modifier.height(MdSpacing.xs))
+                            Spacer(Modifier.height(zkitSpacing().xs))
                             TonalAction(text = "保存", modifier = Modifier.fillMaxWidth(), onClick = {
                                 repository.setClientId(clientIdOverride)
                                 message = if (clientIdOverride.isBlank()) "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
@@ -174,13 +174,13 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         AnimatedVisibility(visible = deviceCode != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
             deviceCode?.let {
                 SurfaceCard {
-                    Column(Modifier.fillMaxWidth().padding(MdSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().padding(zkitSpacing().md), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("设备码", style = IosTypography.footnote, color = LocalGlassColors.current.secondaryContent)
-                        Spacer(Modifier.height(MdSpacing.xs))
+                        Spacer(Modifier.height(zkitSpacing().xs))
                         Text(userCode, style = IosTypography.largeTitle, color = LocalGlassColors.current.accent)
-                        Spacer(Modifier.height(MdSpacing.sm))
+                        Spacer(Modifier.height(zkitSpacing().sm))
                         Text("已自动复制，正在等待授权…", style = IosTypography.caption1)
-                        Spacer(Modifier.height(MdSpacing.sm))
+                        Spacer(Modifier.height(zkitSpacing().sm))
                         TonalAction(text = "重新打开验证页", onClick = { Installer.openBrowser(context, verificationUri) })
                     }
                 }
@@ -188,11 +188,11 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         }
 
         SurfaceCard {
-            Column(Modifier.fillMaxWidth().padding(MdSpacing.md)) {
+            Column(Modifier.fillMaxWidth().padding(zkitSpacing().md)) {
                 Text("赞助支持", style = IosTypography.headline)
-                Spacer(Modifier.height(MdSpacing.xs))
+                Spacer(Modifier.height(zkitSpacing().xs))
                 SectionCaption("自愿支持开发者，让项目可以继续维护")
-                Spacer(Modifier.height(MdSpacing.sm))
+                Spacer(Modifier.height(zkitSpacing().sm))
                 TonalAction(text = "赞助支持", modifier = Modifier.fillMaxWidth(), onClick = { showSponsor = true })
             }
         }
@@ -204,3 +204,5 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         SponsorDialog(config = sponsorConfig, repository = repository, onDismiss = { showSponsor = false })
     }
 }
+
+
