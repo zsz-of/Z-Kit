@@ -35,8 +35,8 @@ fun ZKitApp(repository: ZKitRepository) {
             sampledColor = GlasmioTheme.colors.groupedBackground,
         ) {
             Column(
-                Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                Modifier.fillMaxSize().padding(zkitSpacing().sm),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 GlasmioSegmentedControl(
@@ -53,4 +53,5 @@ fun ZKitApp(repository: ZKitRepository) {
         }
     }
 }
+
 

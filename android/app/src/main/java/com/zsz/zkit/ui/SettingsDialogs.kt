@@ -77,7 +77,7 @@ fun LoginDialog(
                 color = LocalGlassColors.current.accent,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
             )
-            Spacer(Modifier.size(MdSpacing.sm))
+            Spacer(Modifier.size(zkitSpacing().sm))
             GlasmioProgressIndicator(Modifier.fillMaxWidth())
         },
     )
@@ -114,8 +114,8 @@ fun AboutUpdateCard(
     LaunchedEffect(Unit) { check() }
 
     SurfaceCard(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MdSpacing.xs)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(zkitSpacing().sm),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(zkitSpacing().xs)) {
             Text("检查更新", style = IosTypography.headline)
             AnimatedVisibility(visible = busy, enter = fadeIn(), exit = fadeOut()) {
                 GlasmioProgressIndicator(Modifier.fillMaxWidth())
@@ -172,3 +172,4 @@ private suspend fun downloadAndInstall(
     }.onSuccess { (text, error) -> report(text, error) }
         .onFailure { report(it.message ?: "下载或安装失败", true) }
 }
+

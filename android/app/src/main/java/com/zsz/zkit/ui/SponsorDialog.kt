@@ -4,10 +4,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,12 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -100,9 +90,9 @@ fun SponsorDialog(
         buttons = listOf(GlasmioAlertButtonSpec("关闭", onDismiss, role = GlasmioAlertButtonRole.Cancel)),
         content = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().heightIn(max = zkitSizes().sheetMaxHeight).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
             ) {
                 GlasmioSegmentedControl(
                     items = config.methods.map { it.label to it.label },
@@ -115,7 +105,7 @@ fun SponsorDialog(
                     Image(
                         bitmap = qr.asImageBitmap(),
                         contentDescription = "赞助二维码",
-                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)),
+                        modifier = Modifier.size(zkitSizes().qrCode).clip(zkitShapes().small),
                     )
                 }
                 if (error.isNotBlank()) {
@@ -127,8 +117,8 @@ fun SponsorDialog(
                         color = LocalGlassColors.current.secondaryContent, textAlign = TextAlign.Center)
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                    TonalAction(text = if (saved) "" else "保存二维码", onClick = {
+                Row(horizontalArrangement = Arrangement.spacedBy(zkitSpacing().sm)) {
+                    TonalAction(text = if (saved) "已保存" else "保存二维码", onClick = {
                         val qr = bitmap
                         if (qr == null) {
                             Toast.makeText(context, "二维码尚未生成", Toast.LENGTH_SHORT).show()
@@ -153,29 +143,10 @@ fun SponsorDialog(
                         })
                     }
                 }
-                Spacer(Modifier.height(MdSpacing.xs))
+                Spacer(Modifier.height(zkitSpacing().xs))
             }
         },
     )
-}
-
-/** 保存成功的对勾动画。 */
-@Composable
-private fun SaveCheckMark() {
-    val progress = remember { Animatable(0f) }
-    val color = LocalGlassColors.current.accent
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing)) }
-    Canvas(Modifier.size(width = 22.dp, height = 24.dp)) {
-        val path = Path().apply {
-            moveTo(size.width * 0.12f, size.height * 0.54f)
-            lineTo(size.width * 0.40f, size.height * 0.80f)
-            lineTo(size.width * 0.88f, size.height * 0.22f)
-        }
-        val measure = PathMeasure().apply { setPath(path, false) }
-        val partial = Path()
-        measure.getSegment(0f, measure.length * progress.value, partial, true)
-        drawPath(path = partial, color = color, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-    }
 }
 
 fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
@@ -194,3 +165,7 @@ fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
         "4. 本软件按「现状」提供，不提供任何明示或默示担保。\n\n" +
         "继续即表示你已理解并同意以上内容。",
 )
+
+
+
+
