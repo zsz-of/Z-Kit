@@ -1,42 +1,10 @@
 /// Business facade: wraps the Rust core JSON protocol into typed Dart models.
-/// Platform-specific link selection lives in [platformLinks].
+/// Platform link selection is expressed by TargetPlatformKind (coreName / lanzouLabel).
 library;
 
 import '../config/host_config.dart';
 import '../types/models.dart';
 import 'core_bridge.dart';
-
-class PlatformLinks {
-  const PlatformLinks._({
-    required this.githubOwner,
-    required this.githubRepo,
-    required this.lanzouUrl,
-    required this.lanzouPassword,
-  });
-
-  final String githubOwner;
-  final String githubRepo;
-  final String? lanzouUrl;
-  final String? lanzouPassword;
-
-  /// Android and Windows may ship different OAuth apps / links. The Demo uses
-  /// one shared GitHub repo, so both resolve to the same host config values.
-  /// Replace these with separate values when publishing platform-specific builds.
-  static Future<PlatformLinks> forPlatform({
-    required TargetPlatformKind platform,
-    required HostConfig config,
-  }) async {
-    // Release notes carry per-platform tags: [蓝奏云-Windows] / [蓝奏云-Android].
-    // The parsed values are supplied by the update service; here we expose the
-    // platform identity so the UI can label the channel correctly.
-    return PlatformLinks._(
-      githubOwner: config.updateOwner,
-      githubRepo: config.updateRepo,
-      lanzouUrl: null,
-      lanzouPassword: null,
-    );
-  }
-}
 
 enum TargetPlatformKind { android, windows }
 
@@ -46,10 +14,6 @@ extension TargetPlatformKindX on TargetPlatformKind {
         TargetPlatformKind.windows => 'windows-x64',
       };
   String get lanzouLabel => switch (this) {
-        TargetPlatformKind.android => 'Android',
-        TargetPlatformKind.windows => 'Windows',
-      };
-  String get displayName => switch (this) {
         TargetPlatformKind.android => 'Android',
         TargetPlatformKind.windows => 'Windows',
       };
@@ -99,8 +63,8 @@ class ZkitRepository {
       'device_code': auth.deviceCode,
       'interval': auth.interval,
     });
-    final state = result['state'] as String? ?? AuthState.failed;
-    final token = state == AuthState.authorized ? result['token'] as String? : null;
+    final state = result['state'] as String? ?? AuthState.failed.value;
+    final token = state == AuthState.authorized.value ? result['token'] as String? : null;
     if (token != null && token.isNotEmpty) _token = token;
     return AuthResult(state, token);
   }
@@ -181,6 +145,7 @@ class ZkitRepository {
       releaseUrl: result['release_url'] as String? ?? '',
       downloadUrl: asset['browser_download_url'] as String? ?? '',
       assetName: asset['name'] as String? ?? '',
+      assetSize: (asset['size'] as num?)?.toInt() ?? 0,
       digest: asset['digest'] as String?,
       installerKind: result['installer_kind'] as String? ??
           (platform == TargetPlatformKind.android ? 'apk' : 'exe'),
@@ -205,6 +170,7 @@ class ZkitRepository {
       'release_url': update.releaseUrl,
       'asset': {
         'name': update.assetName,
+        'size': update.assetSize,
         'browser_download_url': update.downloadUrl,
         'digest': update.digest,
       },

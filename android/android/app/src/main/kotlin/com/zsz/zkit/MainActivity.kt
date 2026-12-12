@@ -23,6 +23,8 @@ class MainActivity : FlutterActivity() {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "cacheDir" -> result.success(cacheDir.absolutePath)
+
             "needsInstallPermission" -> result.success(
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                     !packageManager.canRequestPackageInstalls()
@@ -48,26 +50,28 @@ class MainActivity : FlutterActivity() {
                     result.error("NO_FILE", "APK file missing", null)
                     return
                 }
-                val uri: Uri = FileProvider.getUriForFile(
-                    this, "$packageName.fileprovider", apk
-                )
-                val intent = Intent(Intent.ACTION_VIEW)
-                    .setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                val installers = packageManager.queryIntentActivities(intent, 0)
-                for (ri in installers) {
-                    try {
-                        grantUriPermission(
-                            ri.activityInfo.packageName, uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        )
-                    } catch (_: Exception) {
-                    }
-                }
                 try {
+                    val uri: Uri = FileProvider.getUriForFile(
+                        this, "$packageName.fileprovider", apk
+                    )
+                    val intent = Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(uri, "application/vnd.android.package-archive")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val installers = packageManager.queryIntentActivities(intent, 0)
+                    for (ri in installers) {
+                        try {
+                            grantUriPermission(
+                                ri.activityInfo.packageName, uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                            )
+                        } catch (e: Exception) {
+                            android.util.Log.w("ZKitInstaller", "grantUriPermission failed", e)
+                        }
+                    }
                     startActivity(intent)
                     result.success(null)
                 } catch (e: Exception) {
+                    android.util.Log.e("ZKitInstaller", "installApk failed", e)
                     result.error("INSTALL_FAILED", e.message, null)
                 }
             }

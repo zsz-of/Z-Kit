@@ -1,13 +1,19 @@
 /// Z-Kit platform-independent data types used by the Flutter UI.
 library;
 
-class AuthState {
-  static const pending = 'PENDING';
-  static const authorized = 'AUTHORIZED';
-  static const expired = 'EXPIRED';
-  static const denied = 'DENIED';
-  static const failed = 'FAILED';
+enum AuthState {
+  pending('PENDING'),
+  authorized('AUTHORIZED'),
+  expired('EXPIRED'),
+  denied('DENIED'),
+  failed('FAILED');
+
+  const AuthState(this.value);
+  final String value;
 }
+
+/// UI-facing update channel; kept in Types so UI never imports Service.
+enum UpdateChannel { lanzou, github }
 
 class ZkitException implements Exception {
   ZkitException(this.message);
@@ -78,6 +84,7 @@ class UpdateInfo {
     required this.releaseUrl,
     required this.downloadUrl,
     required this.assetName,
+    required this.assetSize,
     required this.digest,
     required this.installerKind,
     required this.lanzouUrl,
@@ -89,6 +96,7 @@ class UpdateInfo {
   final String releaseUrl;
   final String downloadUrl;
   final String assetName;
+  final int assetSize;
   final String? digest;
   final String installerKind;
   final String? lanzouUrl;

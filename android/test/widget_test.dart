@@ -6,20 +6,27 @@ import 'package:zkit/src/repo/zkit_repository.dart';
 import 'package:zkit/src/types/models.dart';
 
 void main() {
+  setUp(HostConfig.resetForTest);
+
   test('model display name falls back to login', () {
-    final user = User(login: 'zsz-of', name: null);
-    expect(user.displayName, 'zsz-of');
+    expect(User(login: 'zsz-of', name: null).displayName, 'zsz-of');
+    expect(User(login: 'zsz-of', name: 'zsz').displayName, 'zsz');
   });
 
-  test('platform core names follow the Rust C ABI', () {
+  test('platform identity maps to Rust core platform names and LanZou labels', () {
     expect(TargetPlatformKind.android.coreName, 'android-arm64');
     expect(TargetPlatformKind.windows.coreName, 'windows-x64');
     expect(TargetPlatformKind.android.lanzouLabel, 'Android');
     expect(TargetPlatformKind.windows.lanzouLabel, 'Windows');
   });
 
+  test('auth states carry the core protocol strings', () {
+    expect(AuthState.authorized.value, 'AUTHORIZED');
+    expect(AuthState.pending.value, 'PENDING');
+    expect(UpdateChannel.values, [UpdateChannel.lanzou, UpdateChannel.github]);
+  });
+
   test('host config defaults are explicit', () {
-    HostConfig.resetForTest();
     const empty = HostConfig(
       clientId: '',
       updateOwner: '',

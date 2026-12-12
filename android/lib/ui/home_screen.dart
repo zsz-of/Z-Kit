@@ -21,26 +21,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final runtime = context.watch<AppRuntime>();
+    // Provider is the single state owner; watch once here, children watch too.
+    context.watch<AppRuntime>();
+    final background = CupertinoColors.systemBackground.resolveFrom(context);
+    final indigo = CupertinoColors.systemIndigo.resolveFrom(context);
+    final teal = CupertinoColors.systemTeal.resolveFrom(context);
+
     return GlassScaffold(
-      // Rich background (gradient), not glass — skill Rule 1.
-      background: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              CupertinoColors.systemIndigo.withValues(alpha: 0.28),
-              CupertinoColors.systemTeal.withValues(alpha: 0.18),
-              CupertinoColors.systemBackground.resolveFrom(context),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+      // Opaque, brightness-resolved wallpaper. Composite tints over the base
+      // so no stray engine clear color bleeds through translucent stops.
+      background: SizedBox.expand(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: background,
+            gradient: LinearGradient(
+              colors: [
+                Color.lerp(background, indigo, 0.28)!,
+                Color.lerp(background, teal, 0.18)!,
+                background,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
           ),
         ),
       ),
-      contentAwareBrightness: true,
-      appBar: GlassAppBar(
-        title: const Text('Z-Kit'),
-      ),
+      appBar: const GlassAppBar(title: Text('Z-Kit')),
       bottomBar: GlassTabBar.bottom(
         selectedIndex: _tab,
         onTabSelected: (index) => setState(() => _tab = index),
@@ -51,10 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: IndexedStack(
         index: _tab,
-        children: [
-          BackupScreen(runtime: runtime),
-          SettingsScreen(runtime: runtime),
-        ],
+        children: const [BackupScreen(), SettingsScreen()],
       ),
     );
   }
