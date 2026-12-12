@@ -1,19 +1,23 @@
 // Copyright (C) 2026 zsz. GPL-3.0-or-later.
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'package:provider/provider.dart';
 
 import '../src/runtime/app_runtime.dart';
 
-/// Backup screen: list, upload progress and account entry.
-/// Content cards use solid surfaces (no refractive glass nested in cards).
+/// Backup screen: list / account entry. Content cards use solid surfaces.
 class BackupScreen extends StatelessWidget {
-  const BackupScreen({super.key, required this.runtime});
-
-  final AppRuntime runtime;
+  const BackupScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final runtime = context.watch<AppRuntime>();
     final user = runtime.user;
+    final statusColor = CupertinoDynamicColor.resolve(
+      runtime.isError ? CupertinoColors.systemRed : CupertinoColors.activeGreen,
+      context,
+    );
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       children: [
@@ -27,16 +31,16 @@ class BackupScreen extends StatelessWidget {
               subtitle: Text(user == null ? '点击设置登录 GitHub' : '@${user.login}'),
               trailing: GlassBadge.dot(
                 dotColor: user == null ? CupertinoColors.systemGrey : CupertinoColors.activeGreen,
-                child: const Icon(CupertinoIcons.circle, size: 8),
+                child: const SizedBox(width: 8, height: 8),
               ),
               onTap: () {},
             ),
           ],
         ),
-        GlassGroupedSection(
+        const GlassGroupedSection(
           surfaceStyle: GlassSurfaceStyle.solid,
-          header: const Text('数据备份'),
-          children: const [
+          header: Text('数据备份'),
+          children: [
             GlassListTile(
               leading: Icon(CupertinoIcons.cloud_upload),
               title: Text('上传备份'),
@@ -51,13 +55,8 @@ class BackupScreen extends StatelessWidget {
         ),
         if (runtime.message != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(
-              runtime.message!,
-              style: TextStyle(
-                color: runtime.isError ? CupertinoColors.systemRed : CupertinoColors.activeGreen,
-              ),
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(runtime.message!, style: TextStyle(color: statusColor)),
           ),
       ],
     );

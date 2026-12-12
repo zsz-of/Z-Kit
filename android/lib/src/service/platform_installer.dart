@@ -1,12 +1,8 @@
-/// Platform installer: Android APK install via system intent (FileProvider),
-/// Windows silent install via verified Release metadata. Mirrors Z-LC flow.
+/// Platform installer: Android APK install via system intent (FileProvider).
+/// Windows install is handled by the WinUI client, not this Android module.
 library;
 
-import 'dart:io';
-
 import 'package:flutter/services.dart';
-
-import '../types/models.dart';
 
 class PlatformInstaller {
   PlatformInstaller({MethodChannel? channel})
@@ -14,8 +10,16 @@ class PlatformInstaller {
 
   final MethodChannel _channel;
 
+  /// App-internal cache dir, covered by the cache-path entry in file_paths.xml.
+  Future<String> cacheDir() async {
+    final path = await _channel.invokeMethod<String>('cacheDir');
+    if (path == null || path.isEmpty) {
+      throw PlatformException(code: 'NO_CACHE_DIR', message: '无法获取应用缓存目录');
+    }
+    return path;
+  }
+
   Future<bool> needsInstallPermission() async {
-    if (!Platform.isAndroid) return false;
     final result = await _channel.invokeMethod<bool>('needsInstallPermission');
     return result ?? false;
   }
@@ -31,19 +35,5 @@ class PlatformInstaller {
     } on PlatformException catch (e) {
       return e.message ?? '安装失败';
     }
-  }
-
-  /// Windows: download already lives in temp; run the silent command from
-  /// verified Release metadata only. Never concatenates user input.
-  Future<String> installWindows(DownloadedUpdate downloaded) async {
-    final result = await Process.run(
-      downloaded.path,
-      downloaded.install.silentArgs,
-      runInShell: false,
-    );
-    if (result.exitCode != 0) {
-      throw ZkitException('安装程序退出码 ${result.exitCode}：${result.stderr}');
-    }
-    return '安装完成';
   }
 }
