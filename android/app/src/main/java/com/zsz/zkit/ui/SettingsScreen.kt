@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -79,25 +78,25 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
+        verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
     ) {
         Text("设置", style = IosTypography.largeTitle)
 
         SurfaceCard {
             Row(
-                modifier = Modifier.fillMaxWidth().clickable { showAccountDialog = true }.padding(MdSpacing.md),
+                modifier = Modifier.fillMaxWidth().clickable { showAccountDialog = true }.padding(zkitSpacing().md),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MdSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(zkitSpacing().md),
             ) {
                 if (user?.avatarUrl?.isNotBlank() == true) {
                     Image(
                         painter = rememberAsyncImagePainter(user!!.avatarUrl),
                         contentDescription = "头像",
-                        modifier = Modifier.size(56.dp).clip(CircleShape),
+                        modifier = Modifier.size(zkitSizes().avatar).clip(CircleShape),
                     )
                 } else {
-                    SfIcon("person.circle.fill", contentDescription = "头像", modifier = Modifier.size(44.dp))
+                    SfIcon("person.circle.fill", contentDescription = "头像", modifier = Modifier.size(zkitSizes().infoIcon * 2))
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(user?.name ?: user?.login ?: "未登录", style = IosTypography.headline)
@@ -110,11 +109,11 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         }
 
         SurfaceCard {
-            Column(modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(zkitSpacing().md),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
-                    SfIcon("info.circle", contentDescription = null, modifier = Modifier.size(22.dp))
+                    horizontalArrangement = Arrangement.spacedBy(zkitSpacing().xs)) {
+                    SfIcon("info.circle", contentDescription = null, modifier = Modifier.size(zkitSizes().infoIcon))
                     Text("关于", style = IosTypography.headline)
                 }
                 config.icon?.let { icon ->
@@ -122,13 +121,13 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                     val bmp = if (dark) icon.dark else icon.light
                     val shape = when (icon.shape) {
                         AboutIconShape.CIRCLE -> CircleShape
-                        AboutIconShape.ROUNDED_SQUARE -> RoundedCornerShape(20.dp)
+                        AboutIconShape.ROUNDED_SQUARE -> zkitShapes().card
                         AboutIconShape.NONE -> null
                     }
                     Image(
                         bitmap = bmp.asImageBitmap(),
                         contentDescription = "${config.appName} 图标",
-                        modifier = Modifier.size(96.dp).align(Alignment.CenterHorizontally)
+                        modifier = Modifier.size(zkitSizes().appIcon + zkitSizes().infoIcon).align(Alignment.CenterHorizontally)
                             .then(if (shape != null) Modifier.clip(shape) else Modifier),
                     )
                 }
@@ -169,3 +168,5 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         )
     }
 }
+
+

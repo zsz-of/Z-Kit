@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
+import io.github.neoruaa.glasmio.ui.GlasmioAlertFieldGroup
+import io.github.neoruaa.glasmio.ui.GlasmioAlertTextField
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
@@ -81,16 +83,16 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
-            modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
-            verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+            modifier = Modifier.padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
+            verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
         ) {
             Text("数据备份", style = IosTypography.largeTitle)
             SectionCaption("备份上传到当前账户的私有仓库，可随时恢复")
 
             SurfaceCard {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                    modifier = Modifier.fillMaxWidth().padding(zkitSpacing().sm),
+                    verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
                 ) {
                     TonalAction(
                         text = selectedName.ifBlank { "选择 .zip 或 .json 备份文件" },
@@ -141,8 +143,8 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         }
 
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = MdSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = zkitSpacing().sm),
+            verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
         ) {
             backups.forEach { backup ->
                 AnimatedVisibility(visible = true, enter = fadeIn() + expandVertically()) {
@@ -153,7 +155,7 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                         showTopSeparator = false,
                         modifier = Modifier.fillMaxWidth(),
                         trailing = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(zkitSpacing().xs)) {
                                 TonalAction(text = "改备注", onClick = {
                                     editingBackup = backup; draftNote = backup.note
                                 })
@@ -209,8 +211,13 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 GlasmioAlertButtonSpec("取消", { editingBackup = null }, role = GlasmioAlertButtonRole.Cancel),
             ),
             content = {
-                GlasmioTextField(value = draftNote, onValueChange = { draftNote = it },
-                    placeholder = "备注", modifier = Modifier.fillMaxWidth())
+                GlasmioAlertFieldGroup {
+                    GlasmioAlertTextField(
+                        value = androidx.compose.ui.text.input.TextFieldValue(draftNote),
+                        onValueChange = { draftNote = it.text },
+                        placeholder = "备注",
+                    )
+                }
             },
         )
     }
@@ -244,3 +251,4 @@ private fun resolveDisplayName(context: Context, uri: Uri): String {
     if (!queried.isNullOrBlank()) return queried.substringAfterLast('/').substringAfterLast('\\')
     return uri.lastPathSegment?.substringAfterLast(':').orEmpty()
 }
+
