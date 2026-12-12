@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 
 class HostConfig {
@@ -47,7 +48,12 @@ class HostConfig {
         wechatLink: pick('WechatLink', 'wechatLink'),
         alipayLink: pick('AlipayLink', 'alipayLink'),
       );
-    } catch (_) {
+    } catch (e) {
+      assert(() {
+        // Missing/corrupt host-config is a release-blocking config error.
+        debugPrint('Z-Kit host-config.json 加载失败：$e');
+        return true;
+      }());
       _instance = const HostConfig(
         clientId: '',
         updateOwner: '',
