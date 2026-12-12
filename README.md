@@ -4,7 +4,7 @@
 
 开发者：zsz
 
-当前版本：v0.2.3
+当前版本：v0.3.0
 
 ## 许可证
 
@@ -23,7 +23,7 @@ This program is free software: you can redistribute it and/or modify it under th
 | 平台 | 最低版本 | 说明 |
 |---|---|---|
 | Windows | Windows 10 64 位 | WinUI 3 Demo，需要 .NET 10 与 Windows SDK |
-| Android | Android 13 (API 33) | Material 3 Demo，需要 JDK 21 + Android SDK 37 |
+| Android | Android 13 (API 33) | Flutter 3.41+ Demo，需要 JDK 17 + Android SDK 37 + NDK 27.1.12297006 |
 | 核心库 | Rust 1.88+ | 通过 cargo 构建 |
 
 ## 下载安装
@@ -36,7 +36,7 @@ Z-Kit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核�
 
 - **Core**：Rust 工作区，包含领域模型、GitHub 客户端、备份管理、更新检查与蓝奏云解析。
 - **Windows**：WinUI 3 Demo，通过 C ABI 调用核心，使用 DPAPI 保管令牌。
-- **Android**：Material 3 Demo，通过 JNI 调用核心，使用 Android Keystore 保管令牌。
+- **Android**：Flutter + liquid_glass_widgets Demo，通过 dart:ffi 直接调用 Rust C ABI（`libzkit_ffi.so`）；支持 GitHub / 蓝奏云双渠道下载与系统安装器安装。
 
 核心入口：`Core/crates/zkit-ffi/src/lib.rs`（跨平台 C ABI）、`Core/crates/zkit-github/src/lib.rs`（GitHub 客户端）。
 
@@ -59,7 +59,7 @@ Z-Kit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核�
 
 - **Client ID 按平台分开**：正式发布时，手机版本与桌面版本应各自注册独立的 GitHub OAuth App 并使用各自的 Client ID，不要共用一个。当前 Demo 为方便体验，两个平台临时共用同一个 Client ID，仅用于演示，不代表正式配置。
 - **备份数据可以互通**：备份仓库名固定为 `zkit-backup-<登录名>`，内部按 `app_id` 分目录（当前 Demo 两端均为 `zkit-demo`，即 `backups/zkit-demo/`）。只要两个平台使用**相同的 `app_id`（备份文件夹名）**，备份数据即可互相读取与恢复；`app_id` 目前在两端 Demo 中分别是 `ZKitRepository.AppId`（Windows）与 `ZKitRepository.APP_ID`（Android）常量，改它即可隔离不同客户端的备份。
-- **Client ID 配置位置**：桌面端放在程序目录 `host-config.json` 的 `ClientId`；Android 放在 `assets/host-config.json` 的 `ClientId`。字段是公开的 OAuth 标识（Device Flow 无需 Secret），用户也可在界面「高级」中覆盖。
+- **Client ID 配置位置**：桌面端放在程序目录 `host-config.json` 的 `ClientId`；Android 放在 `android/assets/host-config.json` 的 `ClientId`。字段是公开的 OAuth 标识（Device Flow 无需 Secret），用户也可在界面「高级」中覆盖。
 
 ## 目录结构
 
@@ -71,14 +71,14 @@ Core/
 │   ├── zkit-lanzou/    # 蓝奏云直链解析
 │   └── zkit-ffi/       # 跨平台 C ABI
 Windows/Z-Kit.Demo/      # WinUI 3 示例
-Android/                # Material 3 示例
+Android/                 # Flutter + liquid_glass_widgets 示例（Dart + dart:ffi）
 ```
 
 从源码恢复开发环境：
 
 1. 安装 Rust 1.88+，执行 `cargo fetch --manifest-path Core/Cargo.toml`。
 2. Windows：安装 .NET 10 与 Windows SDK，用 `dotnet build` 构建 `Windows/Z-Kit.Demo`。
-3. Android：安装 JDK 21 与 Android SDK 37，用 `./gradlew` 构建 `Android`。
+3. Android：安装 Flutter 3.41+（Dart 3.11+）、JDK 17、Android SDK 37 与 NDK `27.1.12297006`；在 `android/` 执行 `flutter pub get`、`flutter analyze`、`flutter test`、`flutter build apk --debug`。Rust `.so` 由 `Core/build-android.ps1` 构建并复制到 `android/android/app/src/main/jniLibs/`。
 
 ## 运行方式
 
