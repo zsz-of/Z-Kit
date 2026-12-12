@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,21 +75,21 @@ fun AboutScreen(
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
+            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
+        verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
     ) {
         Text("关于", style = IosTypography.largeTitle)
 
         iconBitmap?.let { bmp ->
             val shape = when (config.icon?.shape) {
                 AboutIconShape.CIRCLE -> CircleShape
-                AboutIconShape.ROUNDED_SQUARE -> RoundedCornerShape(16.dp)
+                AboutIconShape.ROUNDED_SQUARE -> zkitShapes().small
                 AboutIconShape.NONE, null -> null
             }
             Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = "${config.appName} 图标",
-                modifier = Modifier.size(88.dp)
+                modifier = Modifier.size(zkitSizes().appIcon)
                     .then(if (shape != null) Modifier.clip(shape) else Modifier)
                     .align(Alignment.CenterHorizontally),
             )
@@ -98,8 +97,8 @@ fun AboutScreen(
 
         SurfaceCard {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                modifier = Modifier.fillMaxWidth().padding(zkitSpacing().md),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
             ) {
                 Text(config.appName, style = IosTypography.title1)
                 Text("版本 ${config.version}", style = IosTypography.body,
@@ -117,8 +116,8 @@ fun AboutScreen(
 
         SurfaceCard {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
-                verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
+                modifier = Modifier.fillMaxWidth().padding(zkitSpacing().md),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
             ) {
                 Text("检查更新", style = IosTypography.headline)
                 AnimatedVisibility(visible = busy, enter = fadeIn(), exit = fadeOut()) {
@@ -147,7 +146,7 @@ fun AboutScreen(
                     exit = fadeOut() + shrinkVertically(),
                 ) {
                     update?.let { current ->
-                        Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs)) {
                             Text("版本 ${current.version}", style = IosTypography.title1,
                                 color = LocalGlassColors.current.accent)
                             Text(current.notes.ifBlank { "暂无更新说明" }, style = IosTypography.body)
@@ -210,3 +209,5 @@ private suspend fun downloadAndInstall(
     }.onSuccess { (text, error) -> report(text, error) }
         .onFailure { report(it.message ?: "下载或安装失败", true) }
 }
+
+
