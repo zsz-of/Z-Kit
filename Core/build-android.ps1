@@ -1,4 +1,5 @@
-# 构建 Android JNI 动态库。NDK 路径从 ANDROID_HOME / ANDROID_SDK_ROOT 或默认位置推断。
+# 构建 Rust 核心的 Android JNI 桥与 C ABI 动态库（供 Flutter dart:ffi 使用）。
+# Android 15+ 16 KB 页面：所有 .so 的 LOAD 段按 16384 字节对齐。
 $ErrorActionPreference = 'Stop'
 
 $sdk = $env:ANDROID_HOME
@@ -17,7 +18,6 @@ if (Test-Path $preferred) {
 if (-not $ndkVersion) { throw "NDK 目录为空：$ndkRoot" }
 
 $toolchain = Join-Path $ndkVersion 'toolchains\llvm\prebuilt\windows-x86_64\bin'
-# minSdk 33，使用 API 33 的 clang 包装，避免链接到更低 API。
 $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = Join-Path $toolchain 'aarch64-linux-android33-clang.cmd'
 $env:CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER = Join-Path $toolchain 'x86_64-linux-android33-clang.cmd'
 $env:CC_aarch64_linux_android = Join-Path $toolchain 'aarch64-linux-android33-clang.cmd'
@@ -25,17 +25,21 @@ $env:CC_x86_64_linux_android = Join-Path $toolchain 'x86_64-linux-android33-clan
 $env:AR_aarch64_linux_android = Join-Path $toolchain 'llvm-ar.exe'
 $env:AR_x86_64_linux_android = Join-Path $toolchain 'llvm-ar.exe'
 $env:PATH = "$toolchain;$env:PATH"
-
-# Android 15+ 16 KB 页面：Rust JNI 库的 LOAD 段按 16384 字节对齐。
 $env:RUSTFLAGS = ($env:RUSTFLAGS + ' -C link-arg=-Wl,-z,max-page-size=16384').Trim()
 
 Write-Host "Using NDK: $ndkVersion"
 Push-Location $PSScriptRoot
 try {
     cargo build --release --package zkit-android --target aarch64-linux-android
-    if ($LASTEXITCODE -ne 0) { throw 'aarch64 build failed' }
+    if ($LASTEXITCODE -ne 0) { throw 'aarch64 zkit-android build failed' }
     cargo build --release --package zkit-android --target x86_64-linux-android
-    if ($LASTEXITCODE -ne 0) { throw 'x86_64 build failed' }
+    if ($LASTEXITCODE -ne 0) { throw 'x86_64 zkit-android build failed' }
+
+    # Flutter dart:ffi 直接加载 C ABI：libzkit_ffi.so
+    cargo build --release --package zkit-ffi --target aarch64-linux-android
+    if ($LASTEXITCODE -ne 0) { throw 'aarch64 zkit-ffi build failed' }
+    cargo build --release --package zkit-ffi --target x86_64-linux-android
+    if ($LASTEXITCODE -ne 0) { throw 'x86_64 zkit-ffi build failed' }
 } finally {
     Pop-Location
 }
