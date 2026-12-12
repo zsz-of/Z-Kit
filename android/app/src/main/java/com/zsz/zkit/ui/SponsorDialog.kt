@@ -21,14 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -48,6 +42,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.neoruaa.glasmio.core.IosTypography
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import com.zsz.zkit.core.QrBitmap
 import com.zsz.zkit.core.SponsorConfig
 import com.zsz.zkit.core.SponsorMethod
@@ -56,10 +56,7 @@ import kotlinx.coroutines.launch
 
 private enum class SponsorStage { DISCLAIMER, METHOD }
 
-/**
- * 赞助弹窗（MD3）：声明 → 方式选择 → 二维码 → 保存 / 直达。
- * 链接、说明、直达地址全部来自宿主传入的 [config]，组件不内置任何收款信息。
- */
+/** 赞助弹窗：声明 → 方式选择 → 二维码 → 保存/直达（Glasmio 组件）。 */
 @Composable
 fun SponsorDialog(
     config: SponsorConfig,
@@ -79,132 +76,95 @@ fun SponsorDialog(
         runCatching { repository.qrGenerate(method.link) }
             .onSuccess { matrix ->
                 bitmap = QrBitmap.fromMatrix(matrix)
-                error = ""
-                saved = false
+                error = ""; saved = false
             }
             .onFailure { error = it.message ?: "二维码生成失败" }
     }
 
     if (stage == SponsorStage.DISCLAIMER) {
-        AlertDialog(
+        GlasmioAlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text("赞助支持") },
-            text = {
-                Text(config.disclaimer, style = MaterialTheme.typography.bodyMedium)
-            },
-            confirmButton = {
-                TextButton(onClick = { stage = SponsorStage.METHOD }) { Text("我已阅读，继续") }
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+            title = "赞助支持",
+            message = config.disclaimer,
+            buttons = listOf(
+                GlasmioAlertButtonSpec("我已阅读，继续", { stage = SponsorStage.METHOD }),
+                GlasmioAlertButtonSpec("取消", onDismiss, role = GlasmioAlertButtonRole.Cancel),
+            ),
         )
         return
     }
 
-    AlertDialog(
+    GlasmioAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("选择赞助方式") },
-        text = {
+        title = "选择赞助方式",
+        buttons = listOf(GlasmioAlertButtonSpec("关闭", onDismiss, role = GlasmioAlertButtonRole.Cancel)),
+        content = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
             ) {
-                Row(
+                GlasmioSegmentedControl(
+                    items = config.methods.map { it.label to it.label },
+                    selected = method.label,
+                    onSelected = { label -> config.methods.firstOrNull { it.label == label }?.let { method = it } },
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    config.methods.forEach { item ->
-                        FilterChip(
-                            selected = item == method,
-                            onClick = { method = item },
-                            label = { Text(item.label) },
-                            modifier = Modifier.padding(horizontal = MdSpacing.xs),
-                        )
-                    }
-                }
+                )
 
-                Surface(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(216.dp),
-                ) {
-                    val qr = bitmap
-                    if (qr != null) {
-                        Image(
-                            bitmap = qr.asImageBitmap(),
-                            contentDescription = "赞助二维码",
-                            modifier = Modifier.size(200.dp).padding(8.dp),
-                        )
-                    } else {
-                        Text(
-                            error.ifBlank { "正在生成二维码…" },
-                            style = MaterialTheme.typography.bodySmall,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
+                bitmap?.let { qr ->
+                    Image(
+                        bitmap = qr.asImageBitmap(),
+                        contentDescription = "赞助二维码",
+                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(12.dp)),
+                    )
+                }
+                if (error.isNotBlank()) {
+                    Text(error, style = IosTypography.footnote, color = LocalGlassColors.current.destructive)
                 }
 
                 if (method.hint.isNotBlank()) {
-                    Text(
-                        method.hint,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                    Text(method.hint, style = IosTypography.footnote,
+                        color = LocalGlassColors.current.secondaryContent, textAlign = TextAlign.Center)
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(MdSpacing.sm)) {
-                    FilledTonalButton(onClick = {
+                    TonalAction(text = if (saved) "" else "保存二维码", onClick = {
                         val qr = bitmap
                         if (qr == null) {
                             Toast.makeText(context, "二维码尚未生成", Toast.LENGTH_SHORT).show()
                         } else {
-                            val ok = QrBitmap.saveToGallery(context, qr, "zkit_${method.label}")
-                            if (ok) {
+                            if (QrBitmap.saveToGallery(context, qr, "zkit_${method.label}")) {
                                 saved = true
                                 resetJob?.cancel()
                                 resetJob = scope.launch {
-                                    kotlinx.coroutines.delay(2500)
-                                    saved = false
+                                    kotlinx.coroutines.delay(2500); saved = false
                                 }
                             } else {
                                 Toast.makeText(context, "保存失败", Toast.LENGTH_SHORT).show()
                             }
                         }
-                    }) {
-                        if (saved) SaveCheckMark() else Text("保存二维码")
-                    }
-
-                    val direct = method.directUrl
-                    if (!direct.isNullOrBlank()) {
-                        Button(onClick = {
+                    })
+                    method.directUrl?.let { direct ->
+                        TonalAction(text = "直接打开", onClick = {
                             runCatching {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(direct))
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }.onFailure {
-                                Toast.makeText(context, "无法打开：${it.message}", Toast.LENGTH_SHORT).show()
-                            }
-                        }) { Text("直接打开") }
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(direct))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }.onFailure { Toast.makeText(context, "无法打开：${it.message}", Toast.LENGTH_SHORT).show() }
+                        })
                     }
                 }
                 Spacer(Modifier.height(MdSpacing.xs))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
     )
 }
 
-/** 保存成功的对勾动画：按进度逐步描出勾形路径（照搬 ZLC 的实现）。 */
+/** 保存成功的对勾动画。 */
 @Composable
 private fun SaveCheckMark() {
     val progress = remember { Animatable(0f) }
-    val color = MaterialTheme.colorScheme.primary
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing))
-    }
+    val color = LocalGlassColors.current.accent
+    LaunchedEffect(Unit) { progress.animateTo(1f, tween(durationMillis = 320, easing = FastOutSlowInEasing)) }
     Canvas(Modifier.size(width = 22.dp, height = 24.dp)) {
         val path = Path().apply {
             moveTo(size.width * 0.12f, size.height * 0.54f)
@@ -214,25 +174,15 @@ private fun SaveCheckMark() {
         val measure = PathMeasure().apply { setPath(path, false) }
         val partial = Path()
         measure.getSegment(0f, measure.length * progress.value, partial, true)
-        drawPath(
-            path = partial,
-            color = color,
-            style = Stroke(
-                width = 2.4.dp.toPx(),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-            ),
-        )
+        drawPath(path = partial, color = color, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
-/** 宿主 Demo 配置示例：链接由软件传入，组件本身不硬编码。 */
 fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
     methods = listOf(
         SponsorMethod(label = "微信", link = wechatLink, hint = "微信扫一扫"),
         SponsorMethod(
-            label = "支付宝",
-            link = alipayLink,
+            label = "支付宝", link = alipayLink,
             directUrl = com.zsz.zkit.core.SponsorLinks.alipayDirectUrl(alipayLink),
             hint = "支付宝扫一扫，也可点「直接打开」唤起支付宝",
         ),
@@ -244,4 +194,3 @@ fun demoSponsorConfig(wechatLink: String, alipayLink: String) = SponsorConfig(
         "4. 本软件按「现状」提供，不提供任何明示或默示担保。\n\n" +
         "继续即表示你已理解并同意以上内容。",
 )
-

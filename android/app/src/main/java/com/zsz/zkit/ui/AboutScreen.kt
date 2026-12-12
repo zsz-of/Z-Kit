@@ -12,21 +12,15 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.neoruaa.glasmio.core.IosTypography
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
 import com.zsz.zkit.core.AboutConfig
 import com.zsz.zkit.core.AboutIconShape
 import com.zsz.zkit.core.Installer
@@ -48,10 +45,7 @@ import com.zsz.zkit.core.ZKitRepository
 import kotlinx.coroutines.launch
 import java.io.File
 
-/**
- * 关于页（MD3）：顶部显示宿主传入的软件图标（形状与深浅色由宿主配置），
- * 展示作者 / GitHub / 自定义链接，并内置「检查更新」与双渠道下载。
- */
+/** 关于页：宿主图标、作者/GitHub/链接、检查更新与双渠道安装（Glasmio 组件）。 */
 @Composable
 fun AboutScreen(
     config: AboutConfig,
@@ -69,7 +63,6 @@ fun AboutScreen(
     val dark = androidx.compose.foundation.isSystemInDarkTheme()
     val iconBitmap: Bitmap? = config.icon?.let { if (dark) it.dark else it.light }
 
-    // 自动检查更新：进入关于页时检查一次
     LaunchedEffect(Unit) {
         busy = true
         runCatching { repository.checkUpdate(updateSource, currentVersion = config.version) }
@@ -86,22 +79,20 @@ fun AboutScreen(
             .padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
         verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
     ) {
-        Text("关于", style = MaterialTheme.typography.headlineMedium)
+        Text("关于", style = IosTypography.largeTitle)
 
-        // 顶部软件图标：形状由宿主配置
         iconBitmap?.let { bmp ->
             val shape = when (config.icon?.shape) {
                 AboutIconShape.CIRCLE -> CircleShape
                 AboutIconShape.ROUNDED_SQUARE -> RoundedCornerShape(16.dp)
                 AboutIconShape.NONE, null -> null
             }
-            val imageModifier = Modifier.size(88.dp).then(
-                if (shape != null) Modifier.clip(shape) else Modifier
-            )
             Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = "${config.appName} 图标",
-                modifier = imageModifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier.size(88.dp)
+                    .then(if (shape != null) Modifier.clip(shape) else Modifier)
+                    .align(Alignment.CenterHorizontally),
             )
         }
 
@@ -110,35 +101,33 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
             ) {
-                Text(config.appName, style = MaterialTheme.typography.titleLarge)
-                Text("版本 ${config.version}", style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("开发者：${config.author}", style = MaterialTheme.typography.bodyMedium)
-                if (config.description.isNotBlank()) {
-                    Text(config.description, style = MaterialTheme.typography.bodyMedium)
-                }
+                Text(config.appName, style = IosTypography.title1)
+                Text("版本 ${config.version}", style = IosTypography.body,
+                    color = LocalGlassColors.current.secondaryContent)
+                Text("开发者：${config.author}", style = IosTypography.body)
+                if (config.description.isNotBlank()) Text(config.description, style = IosTypography.body)
                 config.links.forEach { link ->
-                    TextButton(onClick = { openUrl(context, link.url) },
-                        modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(link.label)
-                    }
+                    TonalAction(text = link.label, modifier = Modifier.fillMaxWidth(),
+                        onClick = { openUrl(context, link.url) })
                 }
-                TextButton(onClick = { openUrl(context, config.githubUrl) },
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("GitHub 仓库") }
+                TonalAction(text = "GitHub 仓库", modifier = Modifier.fillMaxWidth(),
+                    onClick = { openUrl(context, config.githubUrl) })
             }
         }
 
-        // 检查更新（用户要求迁入关于页）
         SurfaceCard {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(MdSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
             ) {
-                Text("检查更新", style = MaterialTheme.typography.titleMedium)
+                Text("检查更新", style = IosTypography.headline)
                 AnimatedVisibility(visible = busy, enter = fadeIn(), exit = fadeOut()) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    GlasmioProgressIndicator(Modifier.fillMaxWidth())
                 }
-                Button(
+                TonalAction(
+                    text = "重新检查",
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !busy,
                     onClick = {
                         scope.launch {
                             busy = true
@@ -151,10 +140,7 @@ fun AboutScreen(
                             busy = false
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    enabled = !busy,
-                ) { Text("重新检查") }
-
+                )
                 AnimatedVisibility(
                     visible = update != null,
                     enter = fadeIn() + expandVertically(),
@@ -162,11 +148,11 @@ fun AboutScreen(
                 ) {
                     update?.let { current ->
                         Column(verticalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
-                            Text("版本 ${current.version}", style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary)
-                            Text(current.notes.ifBlank { "暂无更新说明" }, style = MaterialTheme.typography.bodyMedium)
-                            Button(
-                                onClick = {
+                            Text("版本 ${current.version}", style = IosTypography.title1,
+                                color = LocalGlassColors.current.accent)
+                            Text(current.notes.ifBlank { "暂无更新说明" }, style = IosTypography.body)
+                            TonalAction(text = "从 GitHub 下载并安装", enabled = !busy,
+                                modifier = Modifier.fillMaxWidth(), onClick = {
                                     scope.launch {
                                         busy = true
                                         downloadAndInstall(context, repository, updateSource, current, false) { text, error ->
@@ -174,12 +160,10 @@ fun AboutScreen(
                                         }
                                         busy = false
                                     }
-                                },
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !busy,
-                            ) { Text("从 GitHub 下载并安装") }
+                                })
                             if (current.lanzouUrl != null) {
-                                TonalAction(text = "从蓝奏云下载并安装（加速）", modifier = Modifier.fillMaxWidth(),
-                                    enabled = !busy, onClick = {
+                                TonalAction(text = "从蓝奏云下载并安装（加速）", enabled = !busy,
+                                    modifier = Modifier.fillMaxWidth(), onClick = {
                                         scope.launch {
                                             busy = true
                                             downloadAndInstall(context, repository, updateSource, current, true) { text, error ->
