@@ -1,0 +1,26 @@
+name: zkit
+description: "Z-Kit cross-platform component demo (Flutter + liquid glass)"
+publish_to: 'none'
+version: 0.3.0+4
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  liquid_glass_widgets: ^1.28.0
+  ffi: ^2.1.0
+  provider: ^6.1.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  ffigen: ^20.1.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/host-config.json
