@@ -30,16 +30,24 @@ $env:RUSTFLAGS = ($env:RUSTFLAGS + ' -C link-arg=-Wl,-z,max-page-size=16384').Tr
 Write-Host "Using NDK: $ndkVersion"
 Push-Location $PSScriptRoot
 try {
-    cargo build --release --package zkit-android --target aarch64-linux-android
-    if ($LASTEXITCODE -ne 0) { throw 'aarch64 zkit-android build failed' }
-    cargo build --release --package zkit-android --target x86_64-linux-android
-    if ($LASTEXITCODE -ne 0) { throw 'x86_64 zkit-android build failed' }
-
-    # Flutter dart:ffi 直接加载 C ABI：libzkit_ffi.so
+    # Flutter dart:ffi 直接加载 C ABI：libzkit_ffi.so，构建后复制进 jniLibs。
     cargo build --release --package zkit-ffi --target aarch64-linux-android
     if ($LASTEXITCODE -ne 0) { throw 'aarch64 zkit-ffi build failed' }
     cargo build --release --package zkit-ffi --target x86_64-linux-android
     if ($LASTEXITCODE -ne 0) { throw 'x86_64 zkit-ffi build failed' }
+
+    $jni = Join-Path $PSScriptRoot '..\android\android\app\src\main\jniLibs'
+    $targets = @{
+        'aarch64-linux-android' = 'arm64-v8a'
+        'x86_64-linux-android' = 'x86_64'
+    }
+    foreach ($triple in $targets.Keys) {
+        $src = Join-Path $PSScriptRoot "target\$triple\release\libzkit_ffi.so"
+        $dstDir = Join-Path $jni $targets[$triple]
+        New-Item -ItemType Directory -Path $dstDir -Force | Out-Null
+        Copy-Item -LiteralPath $src -Destination (Join-Path $dstDir 'libzkit_ffi.so') -Force
+        Write-Host "Copied $triple libzkit_ffi.so to $dstDir"
+    }
 } finally {
     Pop-Location
 }

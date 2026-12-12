@@ -1,10 +1,10 @@
-/// App runtime: shared state owned by a single ChangeNotifier.
-/// Layers: types -> config -> repo -> service -> runtime -> UI.
+/// App runtime: single owner of shared state (Types -> Config -> Repo -> Service -> Runtime -> UI).
 library;
 
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../config/host_config.dart';
 import '../repo/core_bridge.dart';
@@ -14,29 +14,13 @@ import '../service/update_service.dart';
 import '../types/models.dart';
 
 class AppRuntime extends ChangeNotifier {
-  AppRuntime({required this.hostConfig, CoreBridge? bridge})
-      : repository = ZkitRepository(bridge ?? CoreBridge(), hostConfig) {
-    updateService = UpdateService(repository, TargetPlatformKind.android);
-  }
+  AppRuntime({required this.hostConfig, required this.repository})
+      : updateService = UpdateService(repository, TargetPlatformKind.android);
 
   final HostConfig hostConfig;
   final ZkitRepository repository;
-  late final UpdateService updateService;
+  final UpdateService updateService;
   final PlatformInstaller installer = PlatformInstaller();
-
-  /// APK ready and permission granted: hand off to the system installer.
-  Future<void> installDownloaded(String path) async {
-    try {
-      final error = await installer.installApk(path);
-      if (error == null) {
-        setStatus('已调起系统安装器');
-      } else {
-        setStatus('安装失败：$error', isError: true);
-      }
-    } catch (e) {
-      setStatus('安装失败：$e', isError: true);
-    }
-  }
 
   User? _user;
   String? _message;
@@ -72,7 +56,7 @@ class AppRuntime extends ChangeNotifier {
     try {
       final auth = repository.startLogin();
       final result = repository.pollLogin(auth);
-      if (result.state == AuthState.authorized && result.token != null) {
+      if (result.state == AuthState.authorized.value && result.token != null) {
         _user = repository.fetchUser();
         setStatus('登录成功');
       } else {
@@ -91,10 +75,10 @@ class AppRuntime extends ChangeNotifier {
 
   void checkUpdate() {
     _busy = true;
+    _downloadedPath = null;
     notifyListeners();
     try {
       _update = updateService.check();
-      _downloadedPath = null;
       setStatus(_update == null ? '当前已是最新版本' : '发现新版本 ${_update!.version}');
     } on ZkitCoreException catch (e) {
       setStatus('检查失败：${e.message}', isError: true);
@@ -104,24 +88,52 @@ class AppRuntime extends ChangeNotifier {
     }
   }
 
-  void downloadUpdate(UpdateChannel channel) {
+  Future<void> downloadUpdate(UpdateChannel channel) async {
     final info = _update;
     if (info == null) return;
     _busy = true;
+    _downloadedPath = null;
     notifyListeners();
     try {
-      final dir = Directory.systemTemp;
-      final destination = '${dir.path}${Platform.pathSeparator}zkit-update-${info.version}.${info.installerKind}';
+      final dir = await installer.cacheDir();
+      final destination = '$dir${Platform.pathSeparator}zkit-update-${info.version}.${info.installerKind}';
       final downloaded = updateService.download(
         info, channel: channel, destination: destination,
       );
       _downloadedPath = downloaded.path;
-      setStatus('已下载并校验 SHA-256：${downloaded.sha256.substring(0, 12)}…');
+      final digest = downloaded.sha256;
+      final short = digest.length > 12 ? digest.substring(0, 12) : digest;
+      setStatus('已下载并校验 SHA-256：$short…');
     } on ZkitCoreException catch (e) {
+      _downloadedPath = null;
+      setStatus('下载失败：${e.message}', isError: true);
+    } on PlatformException catch (e) {
+      _downloadedPath = null;
       setStatus('下载失败：${e.message}', isError: true);
     } finally {
       _busy = false;
       notifyListeners();
     }
   }
+
+  Future<void> installDownloaded(String path) async {
+    try {
+      if (await installer.needsInstallPermission()) {
+        await installer.openInstallPermission();
+        setStatus('请授予「安装未知应用」权限后，再点安装');
+        return;
+      }
+      final error = await installer.installApk(path);
+      if (error == null) {
+        setStatus('已调起系统安装器');
+      } else {
+        setStatus('安装失败：$error', isError: true);
+      }
+    } catch (e) {
+      setStatus('安装失败：$e', isError: true);
+    }
+  }
+
+  void downloadFromLanzou() => downloadUpdate(UpdateChannel.lanzou);
+  void downloadFromGithub() => downloadUpdate(UpdateChannel.github);
 }
