@@ -13,22 +13,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -38,7 +28,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import io.github.neoruaa.glasmio.core.IosTypography
+import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
+import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
+import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import com.zsz.zkit.core.ZKitRepository
 import java.io.File
 import kotlinx.coroutines.delay
@@ -82,13 +79,12 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         }
     }
 
-    // 整页一起滚动：标题、上传卡片与备份列表同属一个滚动容器，避免上下两段各自滚动。
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(
             modifier = Modifier.padding(horizontal = MdSpacing.sm, vertical = MdSpacing.md),
             verticalArrangement = Arrangement.spacedBy(MdSpacing.sm),
         ) {
-            Text("数据备份", style = MaterialTheme.typography.headlineMedium)
+            Text("数据备份", style = IosTypography.largeTitle)
             SectionCaption("备份上传到当前账户的私有仓库，可随时恢复")
 
             SurfaceCard {
@@ -96,18 +92,18 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                     modifier = Modifier.fillMaxWidth().padding(MdSpacing.sm),
                     verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
                 ) {
-                    OutlinedButton(
+                    TonalAction(
+                        text = selectedName.ifBlank { "选择 .zip 或 .json 备份文件" },
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = { pickFile.launch("*/*") },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text(selectedName.ifBlank { "选择 .zip 或 .json 备份文件" }) }
-
-                    OutlinedTextField(
-                        value = note, onValueChange = { note = it },
-                        label = { Text("备注（可选）") },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
                     )
-
-                    TonalAction(text = "上传备份", modifier = Modifier.fillMaxWidth(),
+                    GlasmioTextField(
+                        value = note, onValueChange = { note = it },
+                        placeholder = "备注（可选）",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TonalAction(
+                        text = "上传备份", modifier = Modifier.fillMaxWidth(),
                         enabled = selectedUri != null, onClick = {
                             val uri = selectedUri ?: return@TonalAction
                             val file = repository.copyToCache(uri, selectedName)
@@ -134,16 +130,14 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                     selectedUri = null; selectedName = ""; note = ""; refresh()
                                 }
                             }
-                        })
-
-                    TextButton(onClick = { refresh() }, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("刷新列表")
-                    }
+                        },
+                    )
+                    TonalAction(text = "刷新列表", modifier = Modifier.fillMaxWidth(), onClick = { refresh() })
                     StatusText(text = message, isError = isError)
                 }
             }
 
-            Text("备份列表", style = MaterialTheme.typography.titleMedium)
+            Text("备份列表", style = IosTypography.headline)
         }
 
         Column(
@@ -152,21 +146,18 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         ) {
             backups.forEach { backup ->
                 AnimatedVisibility(visible = true, enter = fadeIn() + expandVertically()) {
-                    ListItem(
-                        headlineContent = { Text(backup.fileName, style = MaterialTheme.typography.titleMedium) },
-                        supportingContent = {
-                            Column {
-                                Text("${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}",
-                                    style = MaterialTheme.typography.bodySmall)
-                                Text("备注：${backup.note.ifBlank { "无" }}", style = MaterialTheme.typography.bodySmall)
-                            }
-                        },
-                        trailingContent = {
-                            Row {
-                                TextButton(onClick = {
+                    GlasmioListRow(
+                        title = backup.fileName,
+                        subtitle = "${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}",
+                        detail = "备注：${backup.note.ifBlank { "无" }}",
+                        showTopSeparator = false,
+                        modifier = Modifier.fillMaxWidth(),
+                        trailing = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(MdSpacing.xs)) {
+                                TonalAction(text = "改备注", onClick = {
                                     editingBackup = backup; draftNote = backup.note
-                                }, modifier = Modifier.heightIn(min = 48.dp)) { Text("改备注") }
-                                TextButton(onClick = {
+                                })
+                                TonalAction(text = "恢复", onClick = {
                                     scope.launch {
                                         message = "正在下载并校验…"; isError = false
                                         runCatching {
@@ -180,90 +171,70 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                         }.onSuccess { message = it }
                                             .onFailure { message = it.message ?: "恢复失败"; isError = true }
                                     }
-                                }, modifier = Modifier.heightIn(min = 48.dp)) { Text("恢复") }
-                                TextButton(onClick = { deletingBackup = backup },
-                                    modifier = Modifier.heightIn(min = 48.dp)) { Text("删除") }
+                                })
+                                TonalAction(text = "删除", onClick = { deletingBackup = backup })
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
         }
     }
 
-    // 上传进度对话框
     if (showUploadDialog) {
-        AlertDialog(
+        GlasmioAlertDialog(
             onDismissRequest = { if (uploadDone || uploadError.isNotBlank()) showUploadDialog = false },
-            title = { Text(if (uploadDone) "上传完成" else if (uploadError.isNotBlank()) "上传失败" else "正在上传备份") },
-            text = {
-                Column {
-                    if (uploadError.isBlank()) {
-                        LinearProgressIndicator(progress = { uploadPercent / 100f }, modifier = Modifier.fillMaxWidth())
-                        Spacer(Modifier.height(MdSpacing.sm))
-                        Text("$uploadPercent%  $uploadStage", style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        Text(uploadError, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            },
-            confirmButton = {
-                if (uploadDone || uploadError.isNotBlank())
-                    TextButton(onClick = { showUploadDialog = false }) { Text("确定") }
-            },
+            title = if (uploadDone) "上传完成" else if (uploadError.isNotBlank()) "上传失败" else "正在上传备份",
+            message = if (uploadError.isNotBlank()) uploadError else "$uploadPercent%  $uploadStage",
+            buttons = if (uploadDone || uploadError.isNotBlank()) {
+                listOf(GlasmioAlertButtonSpec("确定", { showUploadDialog = false }))
+            } else emptyList(),
+            content = { if (uploadError.isBlank()) GlasmioProgressIndicator(Modifier.fillMaxWidth()) },
         )
     }
 
-    // 改备注对话框
     editingBackup?.let { backup ->
-        AlertDialog(
+        GlasmioAlertDialog(
             onDismissRequest = { editingBackup = null },
-            title = { Text("修改备注") },
-            text = {
-                OutlinedTextField(value = draftNote, onValueChange = { draftNote = it },
-                    label = { Text("备注") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            },
-            confirmButton = {
-                TextButton(onClick = {
+            title = "修改备注",
+            buttons = listOf(
+                GlasmioAlertButtonSpec("保存", {
                     scope.launch {
                         runCatching { repository.setNote(backup.id, draftNote) }
                             .onSuccess { refresh() }
                             .onFailure { message = it.message ?: "更新备注失败"; isError = true }
                     }
                     editingBackup = null
-                }) { Text("保存") }
+                }),
+                GlasmioAlertButtonSpec("取消", { editingBackup = null }, role = GlasmioAlertButtonRole.Cancel),
+            ),
+            content = {
+                GlasmioTextField(value = draftNote, onValueChange = { draftNote = it },
+                    placeholder = "备注", modifier = Modifier.fillMaxWidth())
             },
-            dismissButton = { TextButton(onClick = { editingBackup = null }) { Text("取消") } },
         )
     }
 
-    // 删除确认对话框
     deletingBackup?.let { backup ->
-        AlertDialog(
+        GlasmioAlertDialog(
             onDismissRequest = { deletingBackup = null },
-            title = { Text("删除备份") },
-            text = { Text("确定要删除“${backup.fileName}”吗？此操作不可撤销。") },
-            confirmButton = {
-                TextButton(onClick = {
+            title = "删除备份",
+            message = "确定要删除“${backup.fileName}”吗？此操作不可撤销。",
+            buttons = listOf(
+                GlasmioAlertButtonSpec("删除", {
                     scope.launch {
                         runCatching { repository.deleteBackup(backup.id) }
                             .onSuccess { refresh() }
                             .onFailure { message = it.message ?: "删除失败"; isError = true }
                     }
                     deletingBackup = null
-                }) { Text("删除") }
-            },
-            dismissButton = { TextButton(onClick = { deletingBackup = null }) { Text("取消") } },
+                }, role = GlasmioAlertButtonRole.Destructive),
+                GlasmioAlertButtonSpec("取消", { deletingBackup = null }, role = GlasmioAlertButtonRole.Cancel),
+            ),
         )
     }
 }
 
-/**
- * 从 content:// URI 读取真实的显示文件名。
- * 不能直接用 Uri.lastPathSegment：文档选择器返回的通常是文档 ID（如 document:1000096843），
- * 没有 .zip/.json 扩展名，核心会拒绝上传。
- */
 private fun resolveDisplayName(context: Context, uri: Uri): String {
     val column = OpenableColumns.DISPLAY_NAME
     val queried = context.contentResolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
