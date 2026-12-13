@@ -28,7 +28,7 @@ object DemoHostConfig {
             author = h.author,
             version = VERSION,
             githubUrl = h.githubUrl,
-            description = "以 Rust 为核心真源的跨平台组件示例。",
+            description = "由 Rust 驱动的跨平台示例应用。",
             links = listOf(AboutLink("Releases", "${h.githubUrl}/releases")),
             icon = AboutIcon(
                 shape = AboutIconShape.ROUNDED_SQUARE,
