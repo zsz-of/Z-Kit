@@ -1,5 +1,7 @@
 package com.zsz.zkit.ui
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -30,9 +32,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
-import io.github.neoruaa.glasmio.core.IosTypography
-import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.icons.SfIcon
+import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioSectionTitle
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
@@ -81,60 +83,26 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
         verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
     ) {
-        Text("设置", style = IosTypography.largeTitle)
+        GlasmioSectionTitle("设置")
 
-        SurfaceCard {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { showAccountDialog = true }.padding(zkitSpacing().md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(zkitSpacing().md),
-            ) {
-                if (user?.avatarUrl?.isNotBlank() == true) {
-                    Image(
-                        painter = rememberAsyncImagePainter(user!!.avatarUrl),
-                        contentDescription = "头像",
-                        modifier = Modifier.size(zkitSizes().avatar).clip(CircleShape),
-                    )
-                } else {
-                    SfIcon("person.circle.fill", contentDescription = "头像", modifier = Modifier.size(zkitSizes().infoIcon * 2))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(user?.name ?: user?.login ?: "未登录", style = IosTypography.headline)
-                    Text(
-                        if (user != null) "@${user!!.login} · 点击管理账户" else "点击登录 GitHub 账户",
-                        style = IosTypography.footnote, color = LocalGlassColors.current.secondaryContent,
-                    )
-                }
-            }
+        GlasmioGroupedList {
+            GlasmioListRow(
+                title = user?.name ?: user?.login ?: "未登录",
+                subtitle = if (user != null) "@${user!!.login} · 点击管理账户" else "点击登录 GitHub 账户",
+                systemName = "person.circle.fill",
+                onClick = { showAccountDialog = true },
+            )
         }
 
-        SurfaceCard {
-            Column(modifier = Modifier.fillMaxWidth().padding(zkitSpacing().md),
-                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm)) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(zkitSpacing().xs)) {
-                    SfIcon("info.circle", contentDescription = null, modifier = Modifier.size(zkitSizes().infoIcon))
-                    Text("关于", style = IosTypography.headline)
-                }
-                config.icon?.let { icon ->
-                    val dark = androidx.compose.foundation.isSystemInDarkTheme()
-                    val bmp = if (dark) icon.dark else icon.light
-                    val shape = when (icon.shape) {
-                        AboutIconShape.CIRCLE -> CircleShape
-                        AboutIconShape.ROUNDED_SQUARE -> zkitShapes().card
-                        AboutIconShape.NONE -> null
-                    }
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "${config.appName} 图标",
-                        modifier = Modifier.size(zkitSizes().appIcon + zkitSizes().infoIcon).align(Alignment.CenterHorizontally)
-                            .then(if (shape != null) Modifier.clip(shape) else Modifier),
-                    )
-                }
-                Text(config.appName, style = IosTypography.title1)
-                Text("版本 ${config.version}", style = IosTypography.body)
-                Text("开发者：${config.author}", style = IosTypography.body)
-                Text(config.description, style = IosTypography.body)
+        GlasmioGroupedList {
+            GlasmioSectionTitle("关于")
+            GlasmioListRow(title = config.appName, subtitle = "版本 ${config.version}")
+            GlasmioListRow(title = "开发者", detail = config.author)
+            GlasmioListRow(title = "简介", detail = config.description)
+            config.links.forEach { link ->
+                GlasmioListRow(title = link.label, systemName = "safari", onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                })
             }
         }
 
@@ -168,5 +136,6 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         )
     }
 }
+
 
 
