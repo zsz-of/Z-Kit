@@ -15,6 +15,7 @@ data class ZkitSpacing(
     val md: Dp,
     val lg: Dp,
     val xl: Dp,
+    val cardGroup: Dp,
 )
 
 @Composable
@@ -27,6 +28,7 @@ fun zkitSpacing(): ZkitSpacing {
         md = s.regular + s.compact,
         lg = s.section,
         xl = s.section + s.regular,
+        cardGroup = s.regular + s.compact / 2,
     )
 }
 

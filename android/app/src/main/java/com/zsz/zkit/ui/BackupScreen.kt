@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,22 +20,32 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
+import io.github.neoruaa.glasmio.glass.GlassEmphasis
+import io.github.neoruaa.glasmio.icons.SfIcon
 import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
 import io.github.neoruaa.glasmio.ui.GlasmioAlertFieldGroup
 import io.github.neoruaa.glasmio.ui.GlasmioAlertTextField
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioButtonSize
+import io.github.neoruaa.glasmio.ui.GlasmioIconButton
+import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioListSwipeAction
+import io.github.neoruaa.glasmio.ui.GlasmioListSwipeActions
+import io.github.neoruaa.glasmio.ui.GlasmioSectionTitle
 import io.github.neoruaa.glasmio.ui.GlasmioTextField
 import com.zsz.zkit.core.ZKitRepository
 import java.io.File
@@ -52,6 +61,7 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var selectedName by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
 
     var showUploadDialog by remember { mutableStateOf(false) }
     var uploadPercent by remember { mutableStateOf(0) }
@@ -62,6 +72,7 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     var editingBackup by remember { mutableStateOf<ZKitRepository.Backup?>(null) }
     var draftNote by remember { mutableStateOf("") }
     var deletingBackup by remember { mutableStateOf<ZKitRepository.Backup?>(null) }
+    var revealedRow by remember { mutableStateOf<String?>(null) }
 
     val context = LocalContext.current
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -71,95 +82,134 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
     fun refresh() {
         scope.launch {
+            loading = true
             runCatching { repository.listBackups() }
                 .onSuccess { list ->
                     backups.clear(); backups.addAll(list)
-                    message = if (list.isEmpty()) "暂无备份" else "共 ${list.size} 个备份"
+                    message = if (list.isEmpty()) "" else "共 ${list.size} 个备份"
                     isError = false
                 }
                 .onFailure { message = it.message ?: "加载备份失败"; isError = true }
+            loading = false
         }
     }
 
-    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Column(
-            modifier = Modifier.padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
-            verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
-        ) {
-            Text("数据备份", style = IosTypography.largeTitle)
-            SectionCaption("备份上传到当前账户的私有仓库，可随时恢复")
+    LaunchedEffect(Unit) { refresh() }
 
-            SurfaceCard {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(zkitSpacing().sm),
-                    verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
-                ) {
-                    TonalAction(
-                        text = selectedName.ifBlank { "选择 .zip 或 .json 备份文件" },
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { pickFile.launch("*/*") },
-                    )
-                    GlasmioTextField(
-                        value = note, onValueChange = { note = it },
-                        placeholder = "备注（可选）",
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    TonalAction(
-                        text = "上传备份", modifier = Modifier.fillMaxWidth(),
-                        enabled = selectedUri != null, onClick = {
-                            val uri = selectedUri ?: return@TonalAction
-                            val file = repository.copyToCache(uri, selectedName)
-                            uploadPercent = 0; uploadStage = "准备上传…"
-                            uploadError = ""; uploadDone = false; showUploadDialog = true
-                            scope.launch {
-                                runCatching { repository.startUpload(file, note) }
-                                    .onFailure { uploadError = it.message ?: "启动上传失败"; uploadDone = true }
-                                val deadline = System.currentTimeMillis() + 120_000
-                                while (System.currentTimeMillis() < deadline && uploadError.isBlank() && !uploadDone) {
-                                    delay(300)
-                                    val status = try {
-                                        repository.queryUploadStatus()
-                                    } catch (e: Exception) {
-                                        uploadError = "查询上传状态失败：${e.message ?: e::class.simpleName}"
-                                        break
-                                    }
-                                    uploadPercent = status.percent; uploadStage = status.stage
-                                    if (status.error.isNotBlank()) { uploadError = status.error; break }
-                                    if (status.done) { uploadDone = true; break }
+    Column(
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().sm),
+        verticalArrangement = Arrangement.spacedBy(zkitSpacing().cardGroup),
+    ) {
+        Text("数据备份", style = IosTypography.largeTitle)
+        SectionCaption("备份上传到当前账户的私有仓库，可随时恢复")
+
+        SurfaceCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(zkitSpacing().sm),
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
+            ) {
+                TonalAction(
+                    text = selectedName.ifBlank { "选择 .zip 或 .json 备份文件" },
+                    symbol = "folder",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { pickFile.launch("*/*") },
+                )
+                GlasmioTextField(
+                    value = note, onValueChange = { note = it },
+                    placeholder = "备注（可选）",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TonalAction(
+                    text = "上传备份", modifier = Modifier.fillMaxWidth(),
+                    symbol = "arrow.up.circle.fill",
+                    emphasis = GlassEmphasis.Prominent,
+                    size = GlasmioButtonSize.Large,
+                    enabled = selectedUri != null, onClick = {
+                        val uri = selectedUri ?: return@TonalAction
+                        val file = repository.copyToCache(uri, selectedName)
+                        uploadPercent = 0; uploadStage = "准备上传…"
+                        uploadError = ""; uploadDone = false; showUploadDialog = true
+                        scope.launch {
+                            runCatching { repository.startUpload(file, note) }
+                                .onFailure { uploadError = it.message ?: "启动上传失败"; uploadDone = true }
+                            val deadline = System.currentTimeMillis() + 120_000
+                            while (System.currentTimeMillis() < deadline && uploadError.isBlank() && !uploadDone) {
+                                delay(300)
+                                val status = try {
+                                    repository.queryUploadStatus()
+                                } catch (e: Exception) {
+                                    uploadError = "查询上传状态失败：${e.message ?: e::class.simpleName}"
+                                    break
                                 }
-                                if (uploadError.isBlank() && !uploadDone) uploadError = "上传超时"
-                                if (uploadDone) {
-                                    selectedUri = null; selectedName = ""; note = ""; refresh()
-                                }
+                                uploadPercent = status.percent; uploadStage = status.stage
+                                if (status.error.isNotBlank()) { uploadError = status.error; break }
+                                if (status.done) { uploadDone = true; break }
                             }
-                        },
-                    )
-                    TonalAction(text = "刷新列表", modifier = Modifier.fillMaxWidth(), onClick = { refresh() })
-                    StatusText(text = message, isError = isError)
+                            if (uploadError.isBlank() && !uploadDone) uploadError = "上传超时"
+                            if (uploadDone) {
+                                selectedUri = null; selectedName = ""; note = ""; refresh()
+                            }
+                        }
+                    },
+                )
+                AnimatedVisibility(visible = loading, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                    GlasmioProgressIndicator(Modifier.fillMaxWidth())
                 }
+                TonalAction(text = "刷新列表", symbol = "arrow.clockwise", modifier = Modifier.fillMaxWidth(), onClick = { refresh() })
+                StatusText(text = message, isError = isError)
             }
-
-            Text("备份列表", style = IosTypography.headline)
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = zkitSpacing().sm),
-            verticalArrangement = Arrangement.spacedBy(zkitSpacing().xs),
-        ) {
-            backups.forEach { backup ->
-                AnimatedVisibility(visible = true, enter = fadeIn() + expandVertically()) {
-                    GlasmioListRow(
-                        title = backup.fileName,
-                        subtitle = "${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}",
-                        detail = "备注：${backup.note.ifBlank { "无" }}",
-                        showTopSeparator = false,
-                        modifier = Modifier.fillMaxWidth(),
-                        trailing = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(zkitSpacing().xs)) {
-                                TonalAction(text = "改备注", onClick = {
+        GlasmioSectionTitle("备份列表")
+
+        if (backups.isEmpty() && !loading) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = zkitSpacing().lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
+            ) {
+                SfIcon("archivebox", contentDescription = null,
+                    modifier = Modifier.padding(zkitSpacing().sm),
+                    tint = LocalGlassColors.current.secondaryContent)
+                Text("还没有备份", style = IosTypography.title2)
+                Text("选择 .zip 或 .json 文件上传后会出现在这里", style = IosTypography.footnote,
+                    color = LocalGlassColors.current.secondaryContent)
+            }
+        } else {
+            GlasmioGroupedList {
+                backups.forEach { backup ->
+                    GlasmioListSwipeActions(
+                        revealed = revealedRow == backup.id,
+                        onRevealedChange = { revealed -> revealedRow = if (revealed) backup.id else null },
+                        actions = {
+                            GlasmioListSwipeAction(
+                                systemName = "square.and.pencil",
+                                label = "改备注",
+                                containerColor = LocalGlassColors.current.accent,
+                                onClick = {
+                                    revealedRow = null
                                     editingBackup = backup; draftNote = backup.note
-                                })
-                                TonalAction(text = "恢复", onClick = {
+                                },
+                            )
+                            GlasmioListSwipeAction(
+                                systemName = "trash",
+                                label = "删除",
+                                containerColor = LocalGlassColors.current.destructive,
+                                onClick = { revealedRow = null; deletingBackup = backup },
+                            )
+                        },
+                    ) {
+                        GlasmioListRow(
+                            title = backup.fileName,
+                            subtitle = "${backup.format.uppercase()} · ${backup.size} 字节 · ${backup.createdAt}",
+                            detail = if (backup.note.isBlank()) null else "备注：${backup.note}",
+                            systemName = when (backup.format.lowercase()) {
+                                "zip" -> "doc.zipper"
+                                else -> "doc.text"
+                            },
+                            trailing = {
+                                GlasmioIconButton(onClick = {
                                     scope.launch {
                                         message = "正在下载并校验…"; isError = false
                                         runCatching {
@@ -173,11 +223,12 @@ fun BackupScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                                         }.onSuccess { message = it }
                                             .onFailure { message = it.message ?: "恢复失败"; isError = true }
                                     }
-                                })
-                                TonalAction(text = "删除", onClick = { deletingBackup = backup })
-                            }
-                        },
-                    )
+                                }) {
+                                    SfIcon("arrow.down.circle", contentDescription = "恢复")
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -251,4 +302,8 @@ private fun resolveDisplayName(context: Context, uri: Uri): String {
     if (!queried.isNullOrBlank()) return queried.substringAfterLast('/').substringAfterLast('\\')
     return uri.lastPathSegment?.substringAfterLast(':').orEmpty()
 }
+
+
+
+
 
