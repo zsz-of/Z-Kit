@@ -2,43 +2,28 @@ package com.zsz.zkit.ui
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import coil.compose.rememberAsyncImagePainter
-import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioSectionTitle
+import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
-import com.zsz.zkit.core.AboutIconShape
+import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
+import io.github.neoruaa.glasmio.ui.GlasmioListRow
+import io.github.neoruaa.glasmio.ui.GlasmioSectionTitle
 import com.zsz.zkit.core.ZKitRepository
 
 /** 设置页：账户入口、关于与更新（Glasmio 组件）。 */
@@ -47,6 +32,7 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val config = remember { DemoHostConfig.aboutConfig(context) }
     var user by remember { mutableStateOf(repository.currentUser()) }
+    var logoutMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { user = repository.currentUser() }
 
@@ -69,7 +55,12 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 ZKitRepository.AuthState.EXPIRED,
                 ZKitRepository.AuthState.DENIED,
                 ZKitRepository.AuthState.FAILED -> {
-                    loginMessage = "授权失败：${result.state}"; deviceCode = null
+                    loginMessage = when (result.state) {
+                        ZKitRepository.AuthState.EXPIRED -> "授权已过期，请重新登录"
+                        ZKitRepository.AuthState.DENIED -> "你已拒绝授权"
+                        else -> "授权失败，请重试"
+                    }
+                    deviceCode = null
                     return@LaunchedEffect
                 }
                 else -> Unit
@@ -80,33 +71,36 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
-        verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
+            .padding(vertical = zkitSpacing().xs),
+        verticalArrangement = Arrangement.spacedBy(zkitSpacing().cardGroup),
     ) {
-        GlasmioSectionTitle("设置")
+        Text("设置", style = IosTypography.largeTitle, modifier = Modifier.padding(horizontal = zkitSpacing().sm))
 
+        GlasmioSectionTitle("账户")
         GlasmioGroupedList {
             GlasmioListRow(
                 title = user?.name ?: user?.login ?: "未登录",
-                subtitle = if (user != null) "@${user!!.login} · 点击管理账户" else "点击登录 GitHub 账户",
+                subtitle = if (user != null) "@${user!!.login}" else "登录以备份与同步设置",
                 systemName = "person.circle.fill",
                 onClick = { showAccountDialog = true },
             )
         }
 
+        GlasmioSectionTitle("关于")
         GlasmioGroupedList {
-            GlasmioSectionTitle("关于")
-            GlasmioListRow(title = config.appName, subtitle = "版本 ${config.version}")
-            GlasmioListRow(title = "开发者", detail = config.author)
-            GlasmioListRow(title = "简介", detail = config.description)
+            GlasmioListRow(title = config.appName, subtitle = "版本 ${config.version}", systemName = "app.badge")
+            GlasmioListRow(title = "开发者", detail = config.author, systemName = "person")
+            GlasmioListRow(title = "简介", detail = config.description, systemName = "info.circle")
             config.links.forEach { link ->
                 GlasmioListRow(title = link.label, systemName = "safari", onClick = {
-                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    runCatching<Unit> { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 })
             }
         }
 
         AboutUpdateCard(config = config, repository = repository)
+        if (logoutMessage.isNotBlank()) StatusText(text = logoutMessage, isError = false,
+            modifier = Modifier.padding(horizontal = zkitSpacing().sm))
     }
 
     if (showAccountDialog && user != null) {
@@ -117,7 +111,7 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
             buttons = listOf(
                 GlasmioAlertButtonSpec("退出登录", {
                     repository.logout(); user = null; showAccountDialog = false
-                    Toast.makeText(context, "已退出登录", Toast.LENGTH_SHORT).show()
+                    logoutMessage = "已退出登录"
                 }, role = GlasmioAlertButtonRole.Destructive),
                 GlasmioAlertButtonSpec("取消", { showAccountDialog = false }, role = GlasmioAlertButtonRole.Cancel),
             ),
@@ -136,6 +130,5 @@ fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         )
     }
 }
-
 
 

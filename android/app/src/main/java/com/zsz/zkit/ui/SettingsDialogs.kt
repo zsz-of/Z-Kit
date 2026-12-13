@@ -9,20 +9,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.scaffold.GlasmioProgressIndicator
@@ -65,7 +62,7 @@ fun LoginDialog(
         title = "登录 GitHub",
         message = if (error.isNotBlank()) error
                   else if (message.isNotBlank()) message
-                  else "设备码已复制，请在浏览器粘贴并授权；正在等待授权…",
+                  else "设备码已复制，请在浏览器粘贴完成授权，随后将自动继续",
         buttons = listOf(
             GlasmioAlertButtonSpec("取消", onDismiss, role = GlasmioAlertButtonRole.Cancel),
         ),
@@ -74,7 +71,7 @@ fun LoginDialog(
             Text(
                 code.ifBlank { "正在请求…" },
                 style = IosTypography.largeTitle,
-                color = LocalGlassColors.current.accent,
+                color = LocalGlassColors.current.content,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
             )
             Spacer(Modifier.size(zkitSpacing().sm))
@@ -117,15 +114,18 @@ fun AboutUpdateCard(
         Column(modifier = Modifier.fillMaxWidth().padding(zkitSpacing().sm),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(zkitSpacing().xs)) {
             Text("检查更新", style = IosTypography.headline)
-            AnimatedVisibility(visible = busy, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(visible = busy, enter = fadeIn() + androidx.compose.animation.expandVertically(), exit = fadeOut() + androidx.compose.animation.shrinkVertically()) {
                 GlasmioProgressIndicator(Modifier.fillMaxWidth())
             }
-            TonalAction(text = "重新检查", enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { check() })
+            TonalAction(text = "重新检查", symbol = "arrow.triangle.2.circlepath", enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = { check() })
             update?.let { current ->
                 Text("版本 ${current.version}", style = IosTypography.title2,
-                    color = LocalGlassColors.current.accent)
+                    color = LocalGlassColors.current.secondaryContent)
                 Text(current.notes.ifBlank { "暂无更新说明" }, style = IosTypography.body)
-                TonalAction(text = "从 GitHub 下载并安装", enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                TonalAction(text = "从 GitHub 下载并安装", symbol = "arrow.down.circle.fill",
+                    emphasis = io.github.neoruaa.glasmio.glass.GlassEmphasis.Prominent,
+                    size = io.github.neoruaa.glasmio.ui.GlasmioButtonSize.Large,
+                    enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                     scope.launch {
                         busy = true
                         downloadAndInstall(context, repository, source, current, false) { text, err ->
@@ -135,7 +135,8 @@ fun AboutUpdateCard(
                     }
                 })
                 if (current.lanzouUrl != null) {
-                    TonalAction(text = "从蓝奏云下载并安装（加速）", enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                    TonalAction(text = "从蓝奏云下载（加速）", symbol = "bolt.fill",
+                        enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                         scope.launch {
                             busy = true
                             downloadAndInstall(context, repository, source, current, true) { text, err ->
@@ -172,4 +173,6 @@ private suspend fun downloadAndInstall(
     }.onSuccess { (text, error) -> report(text, error) }
         .onFailure { report(it.message ?: "下载或安装失败", true) }
 }
+
+
 

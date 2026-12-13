@@ -19,19 +19,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import io.github.neoruaa.glasmio.core.IosTypography
 import io.github.neoruaa.glasmio.core.LocalGlassColors
@@ -74,7 +73,12 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 ZKitRepository.AuthState.EXPIRED,
                 ZKitRepository.AuthState.DENIED,
                 ZKitRepository.AuthState.FAILED -> {
-                    message = "授权失败：${result.state}"; isError = true; deviceCode = null
+                    message = when (result.state) {
+                        ZKitRepository.AuthState.EXPIRED -> "授权已过期，请重新登录"
+                        ZKitRepository.AuthState.DENIED -> "你已拒绝授权"
+                        else -> "授权失败，请重试"
+                    }
+                    isError = true; deviceCode = null
                     return@LaunchedEffect
                 }
                 else -> Unit
@@ -108,7 +112,8 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                         Spacer(Modifier.height(zkitSpacing().xs))
                         InfoRow(label = "登录状态", value = "已授权")
                         Spacer(Modifier.height(zkitSpacing().sm))
-                        TonalAction(text = "退出登录", modifier = Modifier.fillMaxWidth(), onClick = {
+                        TonalAction(text = "退出登录", symbol = "rectangle.portrait.and.arrow.right",
+                            destructive = true, modifier = Modifier.fillMaxWidth(), onClick = {
                             repository.logout(); user = null; message = "已退出登录"; isError = false
                         })
                     }
@@ -121,10 +126,13 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                 Column(Modifier.fillMaxWidth().padding(zkitSpacing().md)) {
                     Text("连接 GitHub", style = IosTypography.headline)
                     Spacer(Modifier.height(zkitSpacing().xs))
-                    SectionCaption("使用设备码授权，组件将自动创建名为 zkit-backup-<用户名> 的私有仓库")
+                    SectionCaption("使用设备码授权，登录后将自动创建一个以你的用户名命名的私有仓库（zkit-backup-…）")
                     Spacer(Modifier.height(zkitSpacing().sm))
                     TonalAction(
                         text = "使用 GitHub 登录",
+                        symbol = "person.circle.fill",
+                        emphasis = io.github.neoruaa.glasmio.glass.GlassEmphasis.Prominent,
+                        size = io.github.neoruaa.glasmio.ui.GlasmioButtonSize.Large,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = deviceCode == null,
                         onClick = {
@@ -179,7 +187,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
                         Spacer(Modifier.height(zkitSpacing().xs))
                         Text(userCode, style = IosTypography.largeTitle, color = LocalGlassColors.current.accent)
                         Spacer(Modifier.height(zkitSpacing().sm))
-                        Text("已自动复制，正在等待授权…", style = IosTypography.caption1)
+                        Text("设备码已复制，请在浏览器粘贴完成授权，随后将自动继续。", style = IosTypography.footnote)
                         Spacer(Modifier.height(zkitSpacing().sm))
                         TonalAction(text = "重新打开验证页", onClick = { Installer.openBrowser(context, verificationUri) })
                     }
@@ -204,5 +212,7 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         SponsorDialog(config = sponsorConfig, repository = repository, onDismiss = { showSponsor = false })
     }
 }
+
+
 
 
