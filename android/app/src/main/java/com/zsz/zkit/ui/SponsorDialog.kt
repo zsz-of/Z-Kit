@@ -37,6 +37,7 @@ import io.github.neoruaa.glasmio.core.LocalGlassColors
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
 import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
 import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
+import io.github.neoruaa.glasmio.ui.GlasmioBottomSheet
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
 import com.zsz.zkit.core.QrBitmap
 import com.zsz.zkit.core.SponsorConfig
@@ -84,13 +85,13 @@ fun SponsorDialog(
         return
     }
 
-    GlasmioAlertDialog(
+    GlasmioBottomSheet(
         onDismissRequest = onDismiss,
         title = "选择赞助方式",
-        buttons = listOf(GlasmioAlertButtonSpec("关闭", onDismiss, role = GlasmioAlertButtonRole.Cancel)),
+        fitContent = true,
         content = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = zkitSizes().sheetMaxHeight).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
             ) {
