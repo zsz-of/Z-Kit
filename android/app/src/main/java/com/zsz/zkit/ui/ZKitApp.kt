@@ -1,29 +1,26 @@
 package com.zsz.zkit.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import io.github.neoruaa.glasmio.ui.GlasmioTopBar
 import com.zsz.zkit.core.ZKitRepository
 
 private val tabs = listOf(0 to "备份", 1 to "设置")
 
 /**
- * Glasmio 液态玻璃外壳：GlasmioBackdropHost 录制纯色背景，overlayContent 画玻璃。
- * 顶部用 GlasmioSegmentedControl 切页（状态提升：传值 + 回调）。
+ * Glasmio 液态玻璃外壳：GlasmioBackdropHost 录制纯色背景、overlayContent 画玻璃。
+ * 导航层用 GlasmioTopBar（玻璃导航材质），其中放 GlasmioSegmentedControl 切页；
+ * 内容层为不透明页面（备份/设置），符合「玻璃只属于功能层」的材质层级规则。
  * 圆角/间距/字体全部来自 GlasmioTheme，不写魔法值。
  */
 @Composable
@@ -34,11 +31,11 @@ fun ZKitApp(repository: ZKitRepository) {
             modifier = Modifier.fillMaxSize(),
             sampledColor = GlasmioTheme.colors.groupedBackground,
         ) {
-            Column(
-                Modifier.fillMaxSize().padding(zkitSpacing().sm),
-                verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Column(Modifier.fillMaxSize()) {
+                GlasmioTopBar(
+                    title = "Z-Kit",
+                    subtitle = if (tab == 0) "数据备份" else "设置",
+                )
                 GlasmioSegmentedControl(
                     items = tabs,
                     selected = tab,
@@ -53,5 +50,3 @@ fun ZKitApp(repository: ZKitRepository) {
         }
     }
 }
-
-
