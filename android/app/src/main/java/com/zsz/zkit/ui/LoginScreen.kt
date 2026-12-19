@@ -99,9 +99,7 @@ fun LoginScreen(repository: ZKitRepository, onBack: () -> Unit) {
         TopAppBar(
             title = { Text("登录 GitHub") },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
+                HapticBackButton(onBack = onBack)
             },
         )
         Column(
@@ -209,3 +207,4 @@ fun LoginScreen(repository: ZKitRepository, onBack: () -> Unit) {
         }
     }
 }
+

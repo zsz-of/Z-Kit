@@ -7,14 +7,32 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
+
+/**
+ * 带 MD3 震动反馈的返回按钮：所有详情页统一用它，保证返回手感一致。
+ */
+@Composable
+fun HapticBackButton(onBack: () -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    IconButton(onClick = {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onBack()
+    }) {
+        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+    }
+}
 
 /** 页面引导语：MD3 bodyMedium + onSurfaceVariant。 */
 @Composable
