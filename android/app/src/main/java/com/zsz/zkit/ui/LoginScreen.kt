@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,61 +12,70 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.OpenInBrowser
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import coil.compose.rememberAsyncImagePainter
-import io.github.neoruaa.glasmio.core.IosTypography
-import io.github.neoruaa.glasmio.core.LocalGlassColors
-import io.github.neoruaa.glasmio.ui.GlasmioTextField
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.zsz.zkit.core.Installer
 import com.zsz.zkit.core.ZKitRepository
 import kotlinx.coroutines.launch
 
+/** GitHub 设备码登录页（MD3，对应设计稿）。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
+fun LoginScreen(repository: ZKitRepository, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    var user by remember { mutableStateOf(repository.currentUser()) }
+
     var deviceCode by remember { mutableStateOf<String?>(null) }
     var userCode by remember { mutableStateOf("") }
     var verificationUri by remember { mutableStateOf("") }
-    var authInterval by remember { mutableStateOf(5L) }
-    var authExpiresIn by remember { mutableStateOf(900L) }
+    var interval by remember { mutableStateOf(5L) }
+    var expiresIn by remember { mutableStateOf(900L) }
     var message by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var clientIdOverride by remember { mutableStateOf(repository.clientIdOverride) }
-    var showSponsor by remember { mutableStateOf(false) }
-    val sponsorConfig = remember {
-        val h = com.zsz.zkit.core.HostConfig.get(context)
-        demoSponsorConfig(wechatLink = h.wechatLink, alipayLink = h.alipayLink)
-    }
+    var showAdvanced by remember { mutableStateOf(false) }
 
     LaunchedEffect(deviceCode) {
         val code = deviceCode ?: return@LaunchedEffect
-        val deadline = System.currentTimeMillis() + authExpiresIn * 1000
+        val deadline = System.currentTimeMillis() + expiresIn * 1000
         while (System.currentTimeMillis() < deadline) {
-            val result = runCatching { repository.pollLogin(code, authInterval) }.getOrNull() ?: continue
+            val result = runCatching { repository.pollLogin(code, interval) }.getOrNull() ?: continue
             when (result.state) {
                 ZKitRepository.AuthState.AUTHORIZED -> {
-                    user = runCatching { repository.fetchUser() }.getOrNull() ?: repository.currentUser()
-                    deviceCode = null; message = "登录成功"; isError = false
+                    runCatching { repository.fetchUser() }
+                    onBack()
                     return@LaunchedEffect
                 }
                 ZKitRepository.AuthState.EXPIRED,
@@ -87,132 +95,117 @@ fun LoginScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
         message = "授权超时，请重试"; isError = true; deviceCode = null
     }
 
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = zkitSpacing().sm, vertical = zkitSpacing().md),
-        verticalArrangement = Arrangement.spacedBy(zkitSpacing().sm),
-    ) {
-        Text("GitHub 账户", style = IosTypography.largeTitle)
-        SectionCaption("登录后可将设置与数据备份到你的私有仓库")
-
-        AnimatedVisibility(visible = user != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            user?.let { current ->
-                SurfaceCard {
-                    Column(Modifier.fillMaxWidth().padding(zkitSpacing().md), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (current.avatarUrl.isNotBlank()) {
-                            Image(
-                                painter = rememberAsyncImagePainter(current.avatarUrl),
-                                contentDescription = "GitHub 头像",
-                                modifier = Modifier.size(zkitSizes().appIcon).clip(CircleShape),
-                            )
-                            Spacer(Modifier.height(zkitSpacing().sm))
-                        }
-                        Text(current.name ?: current.login, style = IosTypography.title1)
-                        Text("@${current.login}", style = IosTypography.body, color = LocalGlassColors.current.secondaryContent)
-                        Spacer(Modifier.height(zkitSpacing().xs))
-                        InfoRow(label = "登录状态", value = "已授权")
-                        Spacer(Modifier.height(zkitSpacing().sm))
-                        TonalAction(text = "退出登录", symbol = "rectangle.portrait.and.arrow.right",
-                            destructive = true, modifier = Modifier.fillMaxWidth(), onClick = {
-                            repository.logout(); user = null; message = "已退出登录"; isError = false
-                        })
-                    }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        TopAppBar(
+            title = { Text("登录 GitHub") },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                }
+            },
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("设备码登录", style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Text(
+                        "在浏览器中粘贴设备码并授权，登录后将自动为你创建私有备份仓库。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
                 }
             }
-        }
 
-        AnimatedVisibility(visible = user == null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            SurfaceCard {
-                Column(Modifier.fillMaxWidth().padding(zkitSpacing().md)) {
-                    Text("连接 GitHub", style = IosTypography.headline)
-                    Spacer(Modifier.height(zkitSpacing().xs))
-                    SectionCaption("使用设备码授权，登录后将自动创建一个以你的用户名命名的私有仓库（zkit-backup-…）")
-                    Spacer(Modifier.height(zkitSpacing().sm))
-                    TonalAction(
-                        text = "使用 GitHub 登录",
-                        symbol = "person.circle.fill",
-                        emphasis = io.github.neoruaa.glasmio.glass.GlassEmphasis.Prominent,
-                        size = io.github.neoruaa.glasmio.ui.GlasmioButtonSize.Large,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = deviceCode == null,
-                        onClick = {
-                            scope.launch {
-                                message = "正在请求设备码…"; isError = false
-                                runCatching { repository.startLogin() }
-                                    .onSuccess { auth ->
-                                        deviceCode = auth.deviceCode; userCode = auth.userCode
-                                        verificationUri = auth.uri; authInterval = auth.interval; authExpiresIn = auth.expiresIn
-                                        val copied = runCatching {
-                                            clipboard.setText(AnnotatedString(auth.userCode)); true
-                                        }.getOrDefault(false)
-                                        message = if (copied) "设备码已复制，请在浏览器粘贴并授权" else "请在浏览器输入设备码完成授权"
-                                        Installer.openBrowser(context, auth.uri)
-                                    }
-                                    .onFailure { message = it.message ?: "登录失败"; isError = true }
+            Text("设备码", style = MaterialTheme.typography.titleMedium)
+            Text(
+                userCode.ifBlank { "尚未获取" },
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
+
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                FilledTonalButton(
+                    onClick = { clipboard.setText(AnnotatedString(userCode)) },
+                    enabled = userCode.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                    Text(" 复制设备码")
+                }
+                Button(
+                    onClick = { if (verificationUri.isNotBlank()) Installer.openBrowser(context, verificationUri) },
+                    enabled = verificationUri.isNotBlank(),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
+                    Text(" 打开浏览器")
+                }
+            }
+
+            AnimatedVisibility(visible = deviceCode != null,
+                enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(8.dp))
+                    Text("正在等待授权完成…", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+
+            OutlinedButton(onClick = { showAdvanced = !showAdvanced }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）")
+            }
+            AnimatedVisibility(visible = showAdvanced,
+                enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = clientIdOverride, onValueChange = { clientIdOverride = it },
+                        label = { Text("Client ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    )
+                    FilledTonalButton(onClick = {
+                        repository.setClientId(clientIdOverride)
+                        message = if (clientIdOverride.isBlank()) "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
+                        isError = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text("保存") }
+                }
+            }
+
+            FilledTonalButton(
+                onClick = {
+                    scope.launch {
+                        message = "正在请求设备码…"; isError = false
+                        runCatching { repository.startLogin() }
+                            .onSuccess { auth ->
+                                deviceCode = auth.deviceCode; userCode = auth.userCode
+                                verificationUri = auth.uri; interval = auth.interval; expiresIn = auth.expiresIn
+                                val copied = runCatching {
+                                    clipboard.setText(AnnotatedString(auth.userCode)); true
+                                }.getOrDefault(false)
+                                message = if (copied) "设备码已复制，请在浏览器粘贴完成授权" else "请在浏览器输入设备码完成授权"
+                                Installer.openBrowser(context, auth.uri)
                             }
-                        },
-                    )
-
-                    var showAdvanced by remember { mutableStateOf(false) }
-                    TonalAction(
-                        text = if (showAdvanced) "隐藏高级设置" else "高级：自定义 Client ID（可选）",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { showAdvanced = !showAdvanced },
-                    )
-                    AnimatedVisibility(visible = showAdvanced, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                        Column {
-                            GlasmioTextField(
-                                value = clientIdOverride,
-                                onValueChange = { clientIdOverride = it },
-                                placeholder = "留空即使用内置 Z-Kit Client ID",
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(zkitSpacing().xs))
-                            TonalAction(text = "保存", modifier = Modifier.fillMaxWidth(), onClick = {
-                                repository.setClientId(clientIdOverride)
-                                message = if (clientIdOverride.isBlank()) "已恢复使用内置 Client ID" else "已保存自定义 Client ID"
-                                isError = false
-                            })
-                        }
+                            .onFailure { message = it.message ?: "登录失败"; isError = true }
                     }
-                }
-            }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = deviceCode == null,
+            ) { Text("使用 GitHub 登录") }
+
+            StatusText(text = message, isError = isError)
         }
-
-        AnimatedVisibility(visible = deviceCode != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-            deviceCode?.let {
-                SurfaceCard {
-                    Column(Modifier.fillMaxWidth().padding(zkitSpacing().md), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("设备码", style = IosTypography.footnote, color = LocalGlassColors.current.secondaryContent)
-                        Spacer(Modifier.height(zkitSpacing().xs))
-                        Text(userCode, style = IosTypography.largeTitle, color = LocalGlassColors.current.accent)
-                        Spacer(Modifier.height(zkitSpacing().sm))
-                        Text("设备码已复制，请在浏览器粘贴完成授权，随后将自动继续。", style = IosTypography.footnote)
-                        Spacer(Modifier.height(zkitSpacing().sm))
-                        TonalAction(text = "重新打开验证页", onClick = { Installer.openBrowser(context, verificationUri) })
-                    }
-                }
-            }
-        }
-
-        SurfaceCard {
-            Column(Modifier.fillMaxWidth().padding(zkitSpacing().md)) {
-                Text("赞助支持", style = IosTypography.headline)
-                Spacer(Modifier.height(zkitSpacing().xs))
-                SectionCaption("自愿支持开发者，让项目可以继续维护")
-                Spacer(Modifier.height(zkitSpacing().sm))
-                TonalAction(text = "赞助支持", modifier = Modifier.fillMaxWidth(), onClick = { showSponsor = true })
-            }
-        }
-
-        StatusText(text = message, isError = isError)
-    }
-
-    if (showSponsor) {
-        SponsorDialog(config = sponsorConfig, repository = repository, onDismiss = { showSponsor = false })
     }
 }
-
-
-
-
