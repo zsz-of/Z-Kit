@@ -226,7 +226,15 @@ fun BackupScreen(
 
                 AnimatedVisibility(visible = loading, enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically()) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        )
+                    }
                 }
 
                 Text("最近备份", style = MaterialTheme.typography.titleLarge,

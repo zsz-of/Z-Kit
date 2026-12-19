@@ -41,7 +41,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.zsz.zkit.core.Installer
 import com.zsz.zkit.core.ZKitRepository
@@ -54,6 +56,7 @@ import java.io.File
 fun UpdateScreen(repository: ZKitRepository, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val config = remember { DemoHostConfig.aboutConfig(context) }
     val source = DemoHostConfig.updateSource(context)
 
@@ -63,10 +66,12 @@ fun UpdateScreen(repository: ZKitRepository, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
 
     fun check() {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         scope.launch {
             busy = true
             runCatching { repository.checkUpdate(source, currentVersion = config.version) }
                 .onSuccess { result ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     update = result
                     message = if (result == null) "当前已是最新版本" else "发现新版本 ${result.version}"
                 }
@@ -101,18 +106,28 @@ fun UpdateScreen(repository: ZKitRepository, onBack: () -> Unit) {
         TopAppBar(
             title = { Text("检查更新") },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
+                HapticBackButton(onBack = onBack)
             },
         )
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 检查更新用 MD3 圆形进度指示器（CircularProgressIndicator），居中显示。
             AnimatedVisibility(visible = busy, enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    )
+                    Text("正在检查更新…", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
 
             update?.let { current ->
@@ -165,3 +180,4 @@ fun UpdateScreen(repository: ZKitRepository, onBack: () -> Unit) {
         }
     }
 }
+
