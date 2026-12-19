@@ -23,6 +23,8 @@ pub enum BackupFormat {
     Zip,
     #[default]
     Json,
+    /// 任意其他文件：仅原样备份/下载，不做 ZIP 解压。
+    Raw,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -125,6 +127,7 @@ impl<'a> BackupStore<'a> {
             .and_then(|s| s.to_str())
             .ok_or_else(|| Error::InvalidInput("无效文件名".into()))?;
         validate_file_name(file_name)?;
+        // 不再限制文件类型：zip 走 ZIP 分类，其余（含 json 与任意文件）统一按 Raw 原样备份。
         let format = match file
             .extension()
             .and_then(|s| s.to_str())
@@ -132,8 +135,7 @@ impl<'a> BackupStore<'a> {
             .as_deref()
         {
             Some("zip") => BackupFormat::Zip,
-            Some("json") => BackupFormat::Json,
-            _ => return Err(Error::InvalidInput("备份仅支持 .zip 或 .json".into())),
+            _ => BackupFormat::Raw,
         };
         let now = chrono_like_now();
         let sha256 = sha256_file(file)?;
