@@ -18,8 +18,8 @@ android {
         applicationId = "com.zsz.zkit.demo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }
@@ -100,11 +100,10 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.core)
+    implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.coil.compose)
-    // Glasmio：iOS 27 液态玻璃（scaffold 传递 core/glass/ui/icons）。
-    implementation(libs.glasmio.scaffold)
-    implementation(libs.glasmio.preference)
 }
+
 
 

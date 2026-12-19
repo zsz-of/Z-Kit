@@ -1,67 +1,51 @@
 package com.zsz.zkit.ui
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.Dp
-import io.github.neoruaa.glasmio.core.GlassAppearance
-import io.github.neoruaa.glasmio.core.GlasmioTheme
-import io.github.neoruaa.glasmio.core.LocalGlasmioSpacing
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 
-/** 由 GlasmioSpacing 令牌派生的应用间距（compact=8/regular=16/section=32dp）。 */
-data class ZkitSpacing(
-    val xxs: Dp,
-    val xs: Dp,
-    val sm: Dp,
-    val md: Dp,
-    val lg: Dp,
-    val xl: Dp,
-    val cardGroup: Dp,
+/** 品牌种子色（蓝）：无动态取色时用它生成 MD3 配色。 */
+private val Seed = Color(0xFF3B6EA5)
+
+private val LightColors = lightColorScheme(
+    primary = Seed,
+    secondary = Color(0xFF565E71),
+    tertiary = Color(0xFF6B5B7B),
 )
 
-@Composable
-fun zkitSpacing(): ZkitSpacing {
-    val s = LocalGlasmioSpacing.current
-    return ZkitSpacing(
-        xxs = s.compact / 2,
-        xs = s.compact,
-        sm = s.regular,
-        md = s.regular + s.compact,
-        lg = s.section,
-        xl = s.section + s.regular,
-        cardGroup = s.regular + s.compact / 2,
-    )
-}
-
-/** 由 Glasmio 尺寸令牌派生的应用尺寸，业务代码不写裸 dp。 */
-data class ZkitSizes(val appIcon: Dp, val avatar: Dp, val infoIcon: Dp, val qrCode: Dp, val sheetMaxHeight: Dp)
-
-@Composable
-fun zkitSizes(): ZkitSizes {
-    val d = GlasmioTheme.dimensions
-    return ZkitSizes(
-        appIcon = d.controlHeight + d.iconButtonSize,
-        avatar = d.bottomBarHeight - d.iconButtonSize / 2,
-        infoIcon = d.iconButtonSize / 2,
-        qrCode = d.bottomBarHeight * 3,
-        sheetMaxHeight = d.bottomBarHeight * 7,
-    )
-}
-
-/** 连续曲率圆角（GlasmioTheme.shapes），不用裸 RoundedCornerShape。 */
-data class ZkitShapes(
-    val card: androidx.compose.ui.graphics.Shape,
-    val small: androidx.compose.ui.graphics.Shape,
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFFAAC7FF),
+    secondary = Color(0xFFBFC5DA),
+    tertiary = Color(0xFFD0BEE0),
 )
 
-@Composable
-fun zkitShapes(): ZkitShapes = ZkitShapes(card = GlasmioTheme.shapes.medium, small = GlasmioTheme.shapes.small)
-
-/** Glasmio 液态玻璃主题；默认外观（本地无障碍设置决定是否降级为不透明表面）。 */
+/**
+ * Material 3 主题：Android 12+ 用系统动态取色，其余用品牌蓝；深浅色随系统。
+ * Shape 用 material3 默认圆角，Typography 用默认 type scale（设计稿的 Roboto/Expressive）。
+ */
 @Composable
 fun ZKitTheme(content: @Composable () -> Unit) {
-    GlasmioTheme(
-        isDark = isSystemInDarkTheme(),
-        appearance = GlassAppearance(),
+    val context = LocalContext.current
+    val dark = isSystemInDarkTheme()
+    val colorScheme = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        dark -> DarkColors
+        else -> LightColors
+    }
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography(),
+        shapes = Shapes(),
         content = content,
     )
 }
