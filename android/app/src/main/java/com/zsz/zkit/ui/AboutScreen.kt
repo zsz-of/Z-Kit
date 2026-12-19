@@ -56,9 +56,7 @@ fun AboutScreen(
         TopAppBar(
             title = { Text("关于") },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
+                HapticBackButton(onBack = onBack)
             },
         )
         Column(
@@ -136,5 +134,6 @@ private fun openUrl(context: Context, url: String) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
 
 
