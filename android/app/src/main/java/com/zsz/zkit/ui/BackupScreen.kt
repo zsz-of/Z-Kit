@@ -205,11 +205,11 @@ fun BackupScreen(
                             Text("上传备份", style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer)
                         }
-                        Text("选择 .zip 或 .json 文件，上传到你的私有仓库",
+                        Text("选择任意文件，上传到你的私有仓库（Rust 核心处理校验）",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer)
                         TextButton(onClick = { pickFile.launch("*/*") }) {
-                            Text(selectedName.ifBlank { "选择文件" })
+                            Text(selectedName.ifBlank { "选择任意文件" })
                         }
                         OutlinedTextField(
                             value = note, onValueChange = { note = it },
@@ -250,7 +250,7 @@ fun BackupScreen(
                             modifier = Modifier.size(48.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("还没有备份", style = MaterialTheme.typography.titleMedium)
-                        Text("上传本地备份后会出现在这里", style = MaterialTheme.typography.bodyMedium,
+                        Text("上传任意文件后会出现在这里", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
@@ -381,4 +381,5 @@ private fun resolveDisplayName(context: Context, uri: Uri): String {
     if (!queried.isNullOrBlank()) return queried.substringAfterLast('/').substringAfterLast('\\')
     return uri.lastPathSegment?.substringAfterLast(':').orEmpty()
 }
+
 

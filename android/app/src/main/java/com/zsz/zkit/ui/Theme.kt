@@ -10,8 +10,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 /** 品牌种子色（蓝）：无动态取色时用它生成 MD3 配色。 */
 private val Seed = Color(0xFF3B6EA5)
@@ -42,6 +45,19 @@ fun ZKitTheme(content: @Composable () -> Unit) {
         dark -> DarkColors
         else -> LightColors
     }
+
+    // 系统状态栏/导航栏图标颜色跟随深浅色，避免 Compose 深色而系统栏浅色图标的不一致。
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        DisposableEffect(dark) {
+            val window = (view.context as android.app.Activity).window
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !dark
+            controller.isAppearanceLightNavigationBars = !dark
+            onDispose { }
+        }
+    }
+
     MaterialTheme(
         colorScheme = colorScheme,
         typography = Typography(),

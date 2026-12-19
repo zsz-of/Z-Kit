@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ZKitDemo" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- DayNight：随系统深浅色切换，避免系统栏固定浅色而 Compose 内容深色导致的不一致。 -->
+    <style name="Theme.ZKitDemo" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>
