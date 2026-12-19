@@ -4,7 +4,7 @@
 
 开发者：zsz
 
-当前版本：v0.4.0
+当前版本：v0.5.0
 
 ## 许可证
 
@@ -23,7 +23,7 @@ This program is free software: you can redistribute it and/or modify it under th
 | 平台 | 最低版本 | 说明 |
 |---|---|---|
 | Windows | Windows 10 64 位 | WinUI 3 Demo，需要 .NET 10 与 Windows SDK |
-| Android | Android 13 (API 33) | Kotlin + Compose + Glasmio 0.1.6，需要 JDK 21 + Android SDK 37.1 + NDK 27.1.12297006 |
+| Android | Android 13 (API 33) | Kotlin + Jetpack Compose Material 3，需要 JDK 21 + Android SDK 37.1 + NDK 27.1.12297006 |
 | 核心库 | Rust 1.88+ | 通过 cargo 构建 |
 
 ## 下载安装
@@ -36,7 +36,7 @@ Z-Kit 将登录、备份、更新这三类通用能力下沉到一个 Rust 核�
 
 - **Core**：Rust 工作区，包含领域模型、GitHub 客户端、备份管理、更新检查与蓝奏云解析。
 - **Windows**：WinUI 3 Demo，通过 C ABI 调用核心，使用 DPAPI 保管令牌。
-- **Android**：Kotlin + Compose + Glasmio 液态玻璃 Demo，通过 JNI 调用 Rust 核心；支持 GitHub / 蓝奏云双渠道下载与系统安装器安装。
+- **Android**：Kotlin + Compose Material 3 Demo，通过 JNI 调用 Rust 核心；支持 GitHub / 蓝奏云双渠道下载与系统安装器安装。
 
 核心入口：`Core/crates/zkit-ffi/src/lib.rs`（跨平台 C ABI）、`Core/crates/zkit-github/src/lib.rs`（GitHub 客户端）。
 
@@ -71,7 +71,7 @@ Core/
 │   ├── zkit-lanzou/    # 蓝奏云直链解析
 │   └── zkit-ffi/       # 跨平台 C ABI
 Windows/Z-Kit.Demo/      # WinUI 3 示例
-Android/                 # Kotlin + Compose + Glasmio 液态玻璃示例
+Android/                 # Kotlin + Compose Material 3 示例
 ```
 
 从源码恢复开发环境：
@@ -103,4 +103,5 @@ Demo 需要配置 GitHub OAuth App 的 Client ID（见各平台示例说明）�
 | tokio | 异步运行时 | https://github.com/tokio-rs/tokio |
 | UniGetUI | 软件包备份交互参考 | https://github.com/Devolutions/UniGetUI |
 | ZLC | 更新与蓝奏云解析参考 | https://github.com/zsz-of/ZLC |
+
 
