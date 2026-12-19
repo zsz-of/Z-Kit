@@ -84,9 +84,7 @@ fun SponsorScreen(repository: ZKitRepository, onBack: () -> Unit) {
         TopAppBar(
             title = { Text("赞助支持") },
             navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
-                }
+                HapticBackButton(onBack = onBack)
             },
         )
         Column(
@@ -160,3 +158,4 @@ fun SponsorScreen(repository: ZKitRepository, onBack: () -> Unit) {
         }
     }
 }
+
