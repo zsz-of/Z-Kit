@@ -1,134 +1,106 @@
 package com.zsz.zkit.ui
 
-import android.content.Intent
-import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import io.github.neoruaa.glasmio.core.IosTypography
-import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonRole
-import io.github.neoruaa.glasmio.ui.GlasmioAlertButtonSpec
-import io.github.neoruaa.glasmio.ui.GlasmioAlertDialog
-import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioSectionTitle
+import androidx.compose.ui.unit.dp
 import com.zsz.zkit.core.ZKitRepository
 
-/** 设置页：账户入口、关于与更新（Glasmio 组件）。 */
+/** 设置页：账户、关于、赞助、检查更新（MD3，对应设计稿）。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(repository: ZKitRepository, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    repository: ZKitRepository,
+    onLogin: () -> Unit,
+    onAbout: () -> Unit,
+    onSponsor: () -> Unit,
+    onUpdate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
-    val config = remember { DemoHostConfig.aboutConfig(context) }
     var user by remember { mutableStateOf(repository.currentUser()) }
+    var showAccountDialog by remember { mutableStateOf(false) }
     var logoutMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { user = repository.currentUser() }
 
-    var showAccountDialog by remember { mutableStateOf(false) }
-    var showLoginDialog by remember { mutableStateOf(false) }
-    var deviceCode by remember { mutableStateOf<String?>(null) }
-    var loginMessage by remember { mutableStateOf("") }
-
-    LaunchedEffect(deviceCode) {
-        val code = deviceCode ?: return@LaunchedEffect
-        val deadline = System.currentTimeMillis() + 900_000
-        while (System.currentTimeMillis() < deadline) {
-            val result = runCatching { repository.pollLogin(code, 5L) }.getOrNull() ?: continue
-            when (result.state) {
-                ZKitRepository.AuthState.AUTHORIZED -> {
-                    user = runCatching { repository.fetchUser() }.getOrNull() ?: repository.currentUser()
-                    deviceCode = null; showLoginDialog = false
-                    return@LaunchedEffect
-                }
-                ZKitRepository.AuthState.EXPIRED,
-                ZKitRepository.AuthState.DENIED,
-                ZKitRepository.AuthState.FAILED -> {
-                    loginMessage = when (result.state) {
-                        ZKitRepository.AuthState.EXPIRED -> "授权已过期，请重新登录"
-                        ZKitRepository.AuthState.DENIED -> "你已拒绝授权"
-                        else -> "授权失败，请重试"
-                    }
-                    deviceCode = null
-                    return@LaunchedEffect
-                }
-                else -> Unit
-            }
-        }
-        loginMessage = "授权超时，请重试"; deviceCode = null
-    }
-
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(vertical = zkitSpacing().xs),
-        verticalArrangement = Arrangement.spacedBy(zkitSpacing().cardGroup),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
     ) {
-        Text("设置", style = IosTypography.largeTitle, modifier = Modifier.padding(horizontal = zkitSpacing().sm))
-
-        GlasmioSectionTitle("账户")
-        GlasmioGroupedList {
-            GlasmioListRow(
-                title = user?.name ?: user?.login ?: "未登录",
-                subtitle = if (user != null) "@${user!!.login}" else "登录以备份与同步设置",
-                systemName = "person.circle.fill",
-                onClick = { showAccountDialog = true },
+        TopAppBar(title = { Text("设置") })
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            ListItem(
+                headlineContent = { Text(user?.name ?: user?.login ?: "未登录") },
+                supportingContent = { Text(if (user != null) "@${user!!.login}" else "登录以备份与同步设置") },
+                leadingContent = { Icon(Icons.Filled.AccountCircle, contentDescription = null) },
+                modifier = Modifier.clickable { if (user != null) showAccountDialog = true else onLogin() },
             )
-        }
-
-        GlasmioSectionTitle("关于")
-        GlasmioGroupedList {
-            GlasmioListRow(title = config.appName, subtitle = "版本 ${config.version}", systemName = "app.badge")
-            GlasmioListRow(title = "开发者", detail = config.author, systemName = "person")
-            GlasmioListRow(title = "简介", detail = config.description, systemName = "info.circle")
-            config.links.forEach { link ->
-                GlasmioListRow(title = link.label, systemName = "safari", onClick = {
-                    runCatching<Unit> { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                })
+            ListItem(
+                headlineContent = { Text("检查更新") },
+                supportingContent = { Text("发现新版本可下载安装") },
+                leadingContent = { Icon(Icons.Filled.SystemUpdate, contentDescription = null) },
+                modifier = Modifier.clickable { onUpdate() },
+            )
+            ListItem(
+                headlineContent = { Text("关于 Z-Kit") },
+                supportingContent = { Text("版本、开发者与相关链接") },
+                leadingContent = { Icon(Icons.Filled.Info, contentDescription = null) },
+                modifier = Modifier.clickable { onAbout() },
+            )
+            ListItem(
+                headlineContent = { Text("赞助支持") },
+                supportingContent = { Text("自愿支持开发者") },
+                leadingContent = { Icon(Icons.Filled.Favorite, contentDescription = null) },
+                modifier = Modifier.clickable { onSponsor() },
+            )
+            if (logoutMessage.isNotBlank()) {
+                StatusText(text = logoutMessage, isError = false,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
         }
-
-        AboutUpdateCard(config = config, repository = repository)
-        if (logoutMessage.isNotBlank()) StatusText(text = logoutMessage, isError = false,
-            modifier = Modifier.padding(horizontal = zkitSpacing().sm))
     }
 
     if (showAccountDialog && user != null) {
-        GlasmioAlertDialog(
+        AlertDialog(
             onDismissRequest = { showAccountDialog = false },
-            title = "账户",
-            message = "当前登录：${user!!.login}\n\n选择「退出登录」清除本地凭据。",
-            buttons = listOf(
-                GlasmioAlertButtonSpec("退出登录", {
+            title = { Text("账户") },
+            text = { Text("当前登录：${user!!.login}\n\n退出登录将清除本地凭据。") },
+            confirmButton = {
+                TextButton(onClick = {
                     repository.logout(); user = null; showAccountDialog = false
                     logoutMessage = "已退出登录"
-                }, role = GlasmioAlertButtonRole.Destructive),
-                GlasmioAlertButtonSpec("取消", { showAccountDialog = false }, role = GlasmioAlertButtonRole.Cancel),
-            ),
-        )
-    } else if (showAccountDialog) {
-        showAccountDialog = false
-        showLoginDialog = true
-    }
-
-    if (showLoginDialog) {
-        LoginDialog(
-            repository = repository,
-            onDismiss = { showLoginDialog = false; deviceCode = null },
-            onDeviceCode = { code, _, _ -> deviceCode = code },
-            message = loginMessage,
+                }) { Text("退出登录") }
+            },
+            dismissButton = { TextButton(onClick = { showAccountDialog = false }) { Text("取消") } },
         )
     }
 }
-
 
