@@ -18,7 +18,6 @@ dist/
 *.msi
 *.dll
 *.so
-!android/android/app/src/main/jniLibs/**/*.so
 bin/
 obj/
 
@@ -45,4 +44,3 @@ Thumbs.db
 
 # 宿主私有配置（Client ID / 账户 / 收款链接），不入库，只保留 example 模板
 host-config.json
-
